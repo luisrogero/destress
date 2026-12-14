@@ -50,13 +50,19 @@ export function scoreFor(percent: number, win: boolean, unusedShots: number) {
 /** Where the projectile went, relative to the castle. */
 export type ShotReach = 'short' | 'long' | 'hit';
 
-/** Humorous message for a shot, from the destruction it added (percentage points). */
-export function shotMessage(gain: number, projectile: Shot['projectile'], shotIndex: number) {
+/**
+ * One of the brief's six messages for a shot. `collapseShare` (0–1) is the part
+ * of the gain that came from pieces falling or being pushed rather than broken.
+ * Weak shots get the gentlest message; the correction tip follows it.
+ */
+export function shotMessage(gain: number, projectile: Shot['projectile'], reach: ShotReach, collapseShare: number) {
   const m = TEXTS.shotMessages;
-  if (gain >= 25) return shotIndex % 2 === 0 ? m.huge : m.great;
-  if (gain >= 10) return projectile === 'knight' ? m.knight : m.good;
-  if (gain > 0) return m.small;
-  return m.miss;
+  if (gain >= 40) return m.huge;
+  if (gain >= 25) return m.great;
+  if (projectile === 'knight') return m.knight;
+  if (gain < 10 || collapseShare > 0.5) return m.gravity;
+  if (reach === 'hit' && collapseShare === 0) return m.perfect;
+  return m.good;
 }
 
 /** Short tip after a shot that added little or nothing. */

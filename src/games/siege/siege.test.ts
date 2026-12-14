@@ -14,6 +14,7 @@ import {
   defeatHint,
   destructionPercent,
   shotLimit,
+  shotMessage,
   starsFor,
   turnOutcome,
   type PieceState,
@@ -91,6 +92,27 @@ describe('rules', () => {
     expect(turnOutcome(74.9, 6, limit)).toBe('lose');
     const free = shotLimit({ attemptLimit: false, assist: false });
     expect(turnOutcome(10, 500, free)).toBe('continue');
+  });
+
+  it('every shot message is one of the six from the brief', () => {
+    const brief = [
+      '¡Eso tuvo que dolerle al arquitecto!',
+      '¡Destrucción espectacular!',
+      '¡Ese castillo tenía problemas estructurales!',
+      '¡El caballero solicitó vacaciones!',
+      '¡Impacto perfecto!',
+      '¡La gravedad hizo el resto!',
+    ];
+    const seen = new Set<string>();
+    for (const gain of [0, 3, 9.9, 10, 18, 25, 39, 40, 100])
+      for (const projectile of PROJECTILES)
+        for (const reach of ['short', 'long', 'hit'] as const)
+          for (const collapse of [0, 0.3, 0.5, 0.8, 1]) {
+            const message = shotMessage(gain, projectile, reach, collapse);
+            expect(brief).toContain(message);
+            seen.add(message);
+          }
+    expect(seen.size).toBe(6);
   });
 
   it('tips say what to correct and the assist hint names a concrete shot', () => {

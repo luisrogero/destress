@@ -83,6 +83,8 @@ const siege: GameModule = {
     let knightLaunches = 0;
     let bestShotPercent = 0;
     let percentBefore = 0;
+    let brokenBefore = 0;
+    const brokenCount = () => sim.pieces.filter((p) => p.state.structural && p.state.broken).length;
     let lastReach: ShotReach | null = null;
     let finished = false;
 
@@ -462,6 +464,7 @@ const siege: GameModule = {
       shotsUsed++;
       if (projectile === 'knight') knightLaunches++;
       percentBefore = sim.percent;
+      brokenBefore = brokenCount();
       sim.launch(shot());
       setPhase('flying');
       scene.onLaunch();
@@ -475,7 +478,11 @@ const siege: GameModule = {
       bestShotPercent = Math.max(bestShotPercent, gain);
       lastReach = sim.reach;
       const tip = correctionTip(gain, sim.reach);
-      say(tip ? `${shotMessage(gain, projectile, shotsUsed)} ${tip}` : shotMessage(gain, projectile, shotsUsed));
+      const structural = sim.pieces.filter((p) => p.state.structural).length;
+      const destroyedNow = (gain / 100) * structural;
+      const collapse = destroyedNow > 0 ? Math.min(1, Math.max(0, 1 - (brokenCount() - brokenBefore) / destroyedNow)) : 0;
+      const message = shotMessage(gain, projectile, sim.reach, collapse);
+      say(tip ? `${message} ${tip}` : message);
       updateHud();
       const outcome = turnOutcome(sim.percent, shotsUsed, limit);
       if (outcome === 'continue') setPhase('aiming');

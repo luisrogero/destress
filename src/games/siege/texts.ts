@@ -28,13 +28,14 @@ export const TEXTS = {
     canvas: 'Catapulta: arrastrá hacia atrás desde la catapulta y soltá para lanzar',
   },
   // The six post-shot messages.
+  // The brief's six messages, verbatim.
   shotMessages: {
-    huge: '¡Arquitectura medieval: 0. Vos: 1!',
-    great: 'Ese castillo pedía una remodelación a gritos.',
-    good: '¡Buen golpe! El rey ya está pidiendo presupuesto.',
-    knight: 'El caballero está bien. Su orgullo, no tanto.',
-    small: 'Un rasguño. Los albañiles ni se enteraron.',
-    miss: 'El castillo te mira y se ríe… por ahora.',
+    huge: '¡Destrucción espectacular!',
+    great: '¡Eso tuvo que dolerle al arquitecto!',
+    good: '¡Ese castillo tenía problemas estructurales!',
+    knight: '¡El caballero solicitó vacaciones!',
+    perfect: '¡Impacto perfecto!',
+    gravity: '¡La gravedad hizo el resto!',
   },
   tips: {
     short: 'Quedó corto: subí la potencia o el ángulo.',

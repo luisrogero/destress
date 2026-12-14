@@ -27,6 +27,10 @@ export const t = {
     start: 'Comenzar desafío',
     continue: 'Continuar jugando',
     progress: (done: number, total: number) => `${done} de ${total} niveles completados`,
+    more: 'Más para hacer',
+    achievements: 'Ver logros',
+    free: 'Modo libre',
+    congrats: 'Ver felicitaciones',
     progressLabel: 'Progreso general',
     levels: 'Niveles',
     level: (n: number) => `Nivel ${n}`,
@@ -73,7 +77,7 @@ export const t = {
     reset: 'Reiniciar progreso',
     resetConfirmTitle: '¿Reiniciar todo el progreso?',
     resetConfirmText:
-      'Se borran niveles, récords y estrellas. Tus ajustes de sonido y movimiento se mantienen. No se puede deshacer.',
+      'Se borran niveles, récords, estrellas, logros y las estadísticas del modo libre. Tus ajustes de sonido y movimiento se mantienen. No se puede deshacer.',
     resetConfirm: 'Sí, reiniciar',
     cancel: 'Cancelar',
   },
@@ -106,9 +110,82 @@ export const t = {
     ],
   },
   congrats: {
-    title: '¡Desafío completado!',
-    text: 'Superaste los tres niveles. Tu nivel de estrés oficialmente bajó (según nuestros cálculos nada científicos).',
+    // Title, paragraphs and email from the brief (section 12).
+    title: '¡Felicitaciones! ¡Sos un campeón de DeStress!',
+    // Shown before the email address.
+    paragraphs: [
+      'Superaste los tres desafíos de nuestra primera versión.',
+      'Destruiste castillos, sobreviviste al caos de la oficina y dominaste las reacciones en cadena.',
+      '¿Te quedaste con ganas de más?',
+      '¡Ayudanos a hacer realidad DeStress 2.0!',
+      'Si querés nuevos desafíos, más minijuegos y nuevas formas de liberar estrés, escribinos a:',
+    ],
+    // Shown after the email address.
+    closing: 'Contanos qué nuevos juegos te gustaría encontrar en la próxima versión.',
+    stats: 'Tu resumen',
+    totalScore: 'Puntuación total',
+    totalTime: 'Tiempo de juego',
+    attempts: 'Intentos',
+    stars: 'Estrellas',
+    starsValue: (n: number, max: number) => `${n} de ${max}`,
+    challenges: 'Los tres desafíos',
+    challengeLine: (score: number, attempts: number) =>
+      `Récord: ${score.toLocaleString('es-AR')} · ${attempts} ${attempts === 1 ? 'intento' : 'intentos'}`,
+    achievements: 'Logros desbloqueados',
+    noAchievements: 'Todavía no desbloqueaste logros. ¡Hay revancha!',
+    want: '¡Quiero DeStress 2.0!',
+    mailSubject: '¡Quiero DeStress 2.0!',
+    mailBody:
+      '¡Hola!\n\nHe completado los tres desafíos de DeStress y me gustaría que desarrollen una segunda versión con nuevos minijuegos.\n\nMis sugerencias para la próxima versión son:\n',
+    share: 'Compartir DeStress',
+    shareCopied: '¡Enlace copiado! Pasáselo a quien necesite una pausa.',
+    shareManual: 'No pudimos copiar el enlace. Copialo desde acá:',
+    shareLinkLabel: 'Enlace de DeStress',
+    replay: 'Volver a jugar',
+    free: 'Modo libre',
     home: 'Volver al inicio',
+  },
+  achievements: {
+    title: 'Logros',
+    intro: 'Se consiguen jugando el desafío. El modo libre es para relajarse: ahí no se cuentan.',
+    count: (n: number, total: number) => `${n} de ${total} logros`,
+    unlocked: 'Obtenido',
+    locked: 'Pendiente',
+    toast: (name: string) => `¡Logro desbloqueado! ${name}`,
+    items: {
+      catapultMaster: { name: 'Maestro de la catapulta', condition: 'Ganá Asedio medieval con tres estrellas.' },
+      castleDestroyer: { name: 'Destructor de castillos', condition: 'Destruí el 95 % o más del castillo en una partida.' },
+      chaosArchitect: { name: 'Arquitecto del caos', condition: 'Destruí el 40 % o más del castillo con un solo disparo.' },
+      bugSpecialist: { name: 'Especialista en bugs', condition: 'Aplastá 20 bugs en total.' },
+      printerDestroyer: { name: 'Destructor de impresoras', condition: 'Destruí 5 impresoras en total.' },
+      comboMaster: { name: 'Maestro de los combos', condition: 'Hacé un combo de 15 o más.' },
+      chainGenius: { name: 'Genio de las reacciones en cadena', condition: 'Lográ una cadena de 8 o más activaciones.' },
+      stressEliminated: { name: 'Estrés eliminado', condition: 'Completá los tres niveles.' },
+      champion: { name: 'Campeón de DeStress', condition: 'Conseguí tres estrellas en los tres niveles.' },
+    },
+  },
+  free: {
+    title: 'Modo libre',
+    intro: 'Sin objetivos ni presión: elegí un juego y jugá lo que quieras. Nada de acá cuenta para el desafío.',
+    locked: 'Completá los tres niveles para desbloquearlo.',
+    lockedNotice: 'El modo libre se desbloquea al completar los tres niveles.',
+    options: 'Antes de empezar',
+    noTimeLimit: 'Sin límite de tiempo',
+    noAttemptLimit: 'Sin límite de lanzamientos o acciones',
+    stats: 'Tus estadísticas del modo libre',
+    plays: (n: number) => `${n} ${n === 1 ? 'partida' : 'partidas'}`,
+    time: (d: string) => `Tiempo: ${d}`,
+    best: (score: number) => `Mejor puntuación: ${score.toLocaleString('es-AR')}`,
+    badge: 'Modo libre',
+  },
+  format: {
+    duration: (ms: number) => {
+      const s = Math.round(ms / 1000);
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      if (h > 0) return `${h} h ${m} min`;
+      return m > 0 ? `${m} min ${s % 60} s` : `${s} s`;
+    },
   },
   games: {
     siege: {

@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { AudioEngine } from '../audio/AudioEngine';
-import type { GameDefinition, GameEnvironment, GameInstance, GameResult } from '../games/contract';
+import type { GameDefinition, GameEnvironment, GameInstance, GameResult, GameStartOptions } from '../games/contract';
 import { t } from '../i18n/es';
+import type { AchievementId } from '../progress/achievements';
 import type { MatchRecord } from '../progress/progression';
 import { setTestGame } from './testHook';
 import { Icon, Modal } from './ui';
 
-export type ResultInfo = { newRecord: boolean; offerAssist: boolean };
+export type ResultInfo = { newRecord: boolean; offerAssist: boolean; unlocked: AchievementId[] };
 
 type Props = {
   game: GameDefinition;
   assist: boolean;
+  /** Mode and limits the game starts with (free mode can turn the limits off). */
+  options: Omit<GameStartOptions, 'assist'>;
   env: GameEnvironment;
   audio: AudioEngine;
   /** Stores the match and tells the screen what to offer next. */
@@ -26,7 +29,7 @@ type Outcome = ResultInfo & { result: GameResult; message: string };
 const pick = <T,>(items: readonly T[]) => items[Math.floor(Math.random() * items.length)]!;
 
 /** Common frame every game runs in: instructions, pause, restart, menu and result. */
-export function PlayScreen({ game, assist, env, audio, onResult, onEnableAssist, onContinue, onMenu }: Props) {
+export function PlayScreen({ game, assist, options, env, audio, onResult, onEnableAssist, onContinue, onMenu }: Props) {
   const [phase, setPhaseState] = useState<Phase>('instructions');
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const phaseRef = useRef<Phase>('instructions');
@@ -49,7 +52,7 @@ export function PlayScreen({ game, assist, env, audio, onResult, onEnableAssist,
   }, []);
 
   const handleFinish = (result: GameResult) => {
-    const info = onResult({ gameId: game.id, mode: 'challenge', result });
+    const info = onResult({ gameId: game.id, mode: options.mode, result });
     audio.play(result.outcome === 'win' ? 'victory' : 'defeat');
     setOutcome({ ...info, result, message: pick(t.play.loseMessages) });
     setPhase('result');
@@ -63,9 +66,10 @@ export function PlayScreen({ game, assist, env, audio, onResult, onEnableAssist,
     setPhase('loading');
     const module = await modulePromise;
     if (id !== mountId.current || !stageRef.current) return;
+    const startOptions = { ...options, assist: withAssist };
     const instance = await module.init({
       container: stageRef.current,
-      options: { mode: 'challenge', timeLimit: true, attemptLimit: true, assist: withAssist },
+      options: startOptions,
       env,
       sound: audio,
       onFinish: (result) => finishRef.current(result),
@@ -75,7 +79,7 @@ export function PlayScreen({ game, assist, env, audio, onResult, onEnableAssist,
       return;
     }
     instanceRef.current = instance;
-    if (import.meta.env.VITE_TEST_MODE === 'true') setTestGame(instance);
+    if (import.meta.env.VITE_TEST_MODE === 'true') setTestGame(instance, startOptions);
     instance.start();
     setPhase('playing');
   };
@@ -135,6 +139,7 @@ export function PlayScreen({ game, assist, env, audio, onResult, onEnableAssist,
         <h1 className="play-title">
           {game.title}
           {assist && <span className="badge">{t.play.assistOn}</span>}
+          {options.mode === 'free' && <span className="badge">{t.free.badge}</span>}
         </h1>
         <button
           className="btn btn-icon"
@@ -214,6 +219,7 @@ export function PlayScreen({ game, assist, env, audio, onResult, onEnableAssist,
               <strong data-testid="score">{outcome.result.score.toLocaleString('es-AR')}</strong>
             </p>
             {outcome.newRecord && <p className="badge badge-record">{t.play.newRecord}</p>}
+            <AchievementNotice ids={outcome.unlocked} />
             <div className="modal-actions">
               <button className="btn btn-ghost" onClick={restart}>
                 <Icon name="restart" /> {t.play.replay}
@@ -232,6 +238,7 @@ export function PlayScreen({ game, assist, env, audio, onResult, onEnableAssist,
                 <strong>{t.play.hint}:</strong> {outcome.result.hint}
               </p>
             )}
+            <AchievementNotice ids={outcome.unlocked} />
             {outcome.offerAssist && (
               <div className="assist-offer">
                 <p>{t.play.assistOffer}</p>
@@ -259,5 +266,19 @@ export function PlayScreen({ game, assist, env, audio, onResult, onEnableAssist,
         )}
       </Modal>
     </div>
+  );
+}
+
+/** Non-blocking notice of the achievements a match just unlocked. */
+function AchievementNotice({ ids }: { ids: AchievementId[] }) {
+  if (ids.length === 0) return null;
+  return (
+    <ul className="achievement-toast" role="status" data-testid="achievement-toast">
+      {ids.map((id) => (
+        <li key={id}>
+          <Icon name="trophy" /> {t.achievements.toast(t.achievements.items[id].name)}
+        </li>
+      ))}
+    </ul>
   );
 }

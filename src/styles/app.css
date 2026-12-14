@@ -830,11 +830,225 @@ p {
 /* ---------- Congrats ---------- */
 
 .congrats {
+  position: relative;
   display: grid;
   justify-items: center;
   gap: 16px;
   padding: 48px 0;
   text-align: center;
+}
+
+.congrats-email {
+  color: var(--mint);
+  font-weight: 600;
+  word-break: break-all;
+}
+
+.congrats-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+}
+
+.congrats-stats div {
+  padding: 16px;
+  border-radius: var(--radius);
+  background: rgb(255 255 255 / 4%);
+}
+
+.congrats-stats dt {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.congrats-stats dd {
+  margin: 4px 0 0;
+  font: 800 1.8rem/1.1 var(--font-display);
+  color: var(--white);
+}
+
+.congrats-list {
+  display: grid;
+  gap: 8px;
+  width: min(100%, 560px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.congrats-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 12px;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  border-left: 4px solid var(--game);
+  background: rgb(255 255 255 / 4%);
+}
+
+.share-manual {
+  display: grid;
+  gap: 8px;
+  width: min(100%, 480px);
+}
+
+.share-manual input {
+  min-height: var(--touch);
+  padding: 0 12px;
+  border: 1px solid var(--navy-600);
+  border-radius: var(--radius-sm);
+  background: var(--navy-950);
+  color: var(--text);
+  font: inherit;
+}
+
+/* Falling confetti; with reduced motion the animation ends at once, so none is seen. */
+.confetti {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confetti span {
+  position: absolute;
+  top: -20px;
+  left: calc(var(--i) * 3.6%);
+  width: 10px;
+  height: 14px;
+  border-radius: 3px;
+  background: var(--mint);
+  opacity: 0;
+  animation: confetti-fall 3200ms linear calc(var(--i) * 90ms) both;
+}
+
+.confetti span:nth-child(3n) {
+  background: var(--gold);
+}
+
+.confetti span:nth-child(3n + 1) {
+  background: #ff6b9a;
+}
+
+@keyframes confetti-fall {
+  0% {
+    opacity: 1;
+    transform: translateY(0) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(100vh) rotate(540deg);
+  }
+}
+
+/* ---------- Achievements, free mode and home extras ---------- */
+
+.page {
+  display: grid;
+  gap: 16px;
+  padding: 24px 0;
+}
+
+.page h1 {
+  font-size: clamp(1.8rem, 6vw, 2.6rem);
+}
+
+.page-intro,
+.page-count {
+  color: var(--text-muted);
+}
+
+.page > .btn {
+  justify-self: start;
+}
+
+.achievements {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.achievement {
+  display: flex;
+  gap: 14px;
+  padding: 16px;
+  border-radius: var(--radius);
+  border: 1px solid rgb(255 255 255 / 8%);
+  background: var(--navy-900);
+}
+
+.achievement-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 6%);
+  color: var(--text-muted);
+  font-size: 1.3rem;
+}
+
+.achievement-on {
+  border-color: rgb(255 209 102 / 40%);
+}
+
+.achievement-on .achievement-icon {
+  background: rgb(255 209 102 / 16%);
+  color: var(--gold);
+}
+
+.achievement-name {
+  font-size: 1.1rem;
+}
+
+.achievement-condition {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+.achievement-toast {
+  display: grid;
+  gap: 6px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.achievement-toast li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: rgb(255 209 102 / 14%);
+  color: var(--gold);
+  font-weight: 600;
+  animation: star-pop 600ms var(--ease) both;
+}
+
+.more {
+  margin-top: 32px;
+}
+
+.more-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.more-item {
+  display: grid;
+  gap: 6px;
 }
 
 .congrats h1 {
@@ -867,4 +1081,8 @@ p {
   .logo-word {
     font-size: 1.35rem;
   }
+}
+
+a.btn {
+  text-decoration: none;
 }

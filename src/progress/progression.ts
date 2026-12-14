@@ -37,25 +37,41 @@ export function shouldOfferAssist(save: SaveData, id: string): boolean {
   return !level.assist && level.consecutiveDefeats >= CONFIG.progression.defeatsBeforeAssistOffer;
 }
 
-/** Records a finished match. Only challenge matches move progression and records. */
+/**
+ * Records a finished match. Free matches only feed the free mode stats; the
+ * challenge (progress, records, attempts, time, totals) never sees them.
+ */
 export function applyResult(save: SaveData, { gameId, mode, result }: MatchRecord): SaveData {
+  if (mode === 'free') {
+    const free = save.freeModeStats[gameId] ?? {};
+    const updatedFree = {
+      plays: (free.plays ?? 0) + 1,
+      activeTimeMs: (free.activeTimeMs ?? 0) + result.activeTimeMs,
+      bestScore: Math.max(free.bestScore ?? 0, result.score),
+    };
+    return { ...save, freeModeStats: { ...save.freeModeStats, [gameId]: updatedFree } };
+  }
   const level = getLevel(save, gameId);
   const updated: LevelProgress = {
     ...level,
     attempts: level.attempts + 1,
     activeTimeMs: level.activeTimeMs + result.activeTimeMs,
   };
-  if (mode === 'challenge') {
-    if (result.outcome === 'win') {
-      updated.completed = true;
-      updated.bestScore = Math.max(level.bestScore, result.score);
-      updated.bestStars = Math.max(level.bestStars, result.stars) as Stars;
-      updated.consecutiveDefeats = 0;
-    } else {
-      updated.consecutiveDefeats = level.consecutiveDefeats + 1;
-    }
+  if (result.outcome === 'win') {
+    updated.completed = true;
+    updated.bestScore = Math.max(level.bestScore, result.score);
+    updated.bestStars = Math.max(level.bestStars, result.stars) as Stars;
+    updated.consecutiveDefeats = 0;
+  } else {
+    updated.consecutiveDefeats = level.consecutiveDefeats + 1;
   }
-  return { ...save, levels: { ...save.levels, [gameId]: updated } };
+  const totals = { ...save.challengeTotals[gameId] };
+  for (const [name, value] of Object.entries(result.stats)) totals[name] = (totals[name] ?? 0) + value;
+  return {
+    ...save,
+    levels: { ...save.levels, [gameId]: updated },
+    challengeTotals: { ...save.challengeTotals, [gameId]: totals },
+  };
 }
 
 export const isNewRecord = (before: SaveData, { gameId, mode, result }: MatchRecord) =>
@@ -66,5 +82,10 @@ export const setAssist = (save: SaveData, id: string, assist: boolean): SaveData
   levels: { ...save.levels, [id]: { ...getLevel(save, id), assist } },
 });
 
-/** Back to the initial state, keeping the user's settings. */
+export const allCompleted = (games: GameDefinition[], save: SaveData) => completedCount(games, save) === games.length;
+
+/** Sum of the best score of every level. */
+export const totalScore = (save: SaveData) => Object.values(save.levels).reduce((sum, l) => sum + l.bestScore, 0);
+
+/** Back to the initial state (achievements and free mode stats included), keeping the user's settings. */
 export const resetProgress = (save: SaveData): SaveData => ({ ...createInitialSave(), settings: save.settings });

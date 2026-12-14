@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expect, finishWith, readSave, startLevel, test } from './fixtures';
 import { t } from '../src/i18n/es';
 
@@ -126,7 +127,7 @@ test.describe('playing', () => {
       await finishWith(page, 'win');
       await page.getByTestId('result-win').getByRole('button', { name: 'Continuar' }).click();
     }
-    await expect(page.getByRole('heading', { name: '¡Desafío completado!' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: t.congrats.title })).toBeVisible();
   });
 
   test('"Continuar jugando" appears with progress and goes to the first unfinished level', async ({ page }) => {
@@ -363,4 +364,166 @@ test.describe('accessibility and layout', () => {
       await check();
     });
   }
+});
+
+test.describe('achievements, congratulations and free mode', () => {
+  const titles = ['Asedio medieval', 'Oficina en crisis', 'Reacción en cadena'];
+
+  async function completeChallenge(page: Page) {
+    await page.goto('./');
+    await page.getByRole('button', { name: 'Comenzar desafío' }).click();
+    for (const [i, title] of titles.entries()) {
+      await expect(page.getByRole('heading', { name: title, level: 2 })).toBeVisible();
+      await startLevel(page);
+      await finishWith(page, 'win', { score: 1000 * (i + 1), stars: 3, activeTimeMs: 20_000 });
+      await page.getByTestId('result-win').getByRole('button', { name: 'Continuar' }).click();
+    }
+  }
+
+  test('free mode and congratulations stay locked until the three levels are completed', async ({ page }) => {
+    await page.goto('./');
+    const entry = page.getByTestId('free-mode-entry');
+    await expect(entry.getByRole('button', { name: 'Modo libre' })).toBeDisabled();
+    await expect(entry.getByText(t.free.locked)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Ver felicitaciones' })).toHaveCount(0);
+    for (const path of ['free', 'free/siege', 'congrats']) {
+      await page.goto(`./#/${path}`);
+      await expect(page.getByText(t.free.lockedNotice)).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Comenzar desafío' })).toBeVisible();
+      await expect(page.getByTestId('stage')).toHaveCount(0);
+      expect(new URL(page.url()).hash).toBe('#/');
+    }
+  });
+
+  test('an achievement is announced without a blocking dialog and listed after a reload', async ({ page }) => {
+    await page.goto('./#/play/siege');
+    await startLevel(page);
+    await finishWith(page, 'lose', { stats: { destructionPercent: 97 } });
+    const toast = page.getByTestId('result-lose').getByTestId('achievement-toast');
+    await expect(toast).toHaveText(/Destructor de castillos/);
+    await expect(toast).toHaveAttribute('role', 'status');
+
+    await page.reload();
+    await page.goto('./#/');
+    await page.getByRole('button', { name: /Ver logros/ }).click();
+    await expect(page.getByRole('heading', { name: 'Logros', level: 1 })).toBeVisible();
+    await expect(page.getByText('1 de 9 logros')).toBeVisible();
+    await expect(page.locator('[data-testid^="achievement-"]')).toHaveCount(9);
+    const earned = page.getByTestId('achievement-castleDestroyer');
+    await expect(earned).toContainText('Obtenido');
+    await expect(earned).toContainText(t.achievements.items.castleDestroyer.condition);
+    await expect(page.getByTestId('achievement-champion')).toContainText('Pendiente');
+    await page.getByRole('button', { name: 'Volver al inicio' }).click();
+    await expect(page.getByRole('button', { name: 'Comenzar desafío' })).toBeVisible();
+  });
+
+  test('three levels → congratulations → free mode → choose a game → home', async ({ page }) => {
+    await completeChallenge(page);
+
+    // Congratulations: text, email, summary, achievements.
+    await expect(page).toHaveURL(/#\/congrats$/);
+    await expect(page.getByRole('heading', { name: '¡Felicitaciones! ¡Sos un campeón de DeStress!' })).toBeVisible();
+    for (const p of [
+      'Superaste los tres desafíos de nuestra primera versión.',
+      'Destruiste castillos, sobreviviste al caos de la oficina y dominaste las reacciones en cadena.',
+      '¿Te quedaste con ganas de más?',
+      '¡Ayudanos a hacer realidad DeStress 2.0!',
+      'Si querés nuevos desafíos, más minijuegos y nuevas formas de liberar estrés, escribinos a:',
+      'Contanos qué nuevos juegos te gustaría encontrar en la próxima versión.',
+    ]) {
+      await expect(page.getByText(p, { exact: true })).toBeVisible();
+    }
+    await expect(page.getByRole('link', { name: 'luis.rogero@tallertechnologies.net' })).toBeVisible();
+    const want = page.getByRole('link', { name: '¡Quiero DeStress 2.0!' });
+    await expect(want).toHaveAttribute('href', /^mailto:luis\.rogero@tallertechnologies\.net\?subject=/);
+    await expect(page.getByTestId('total-score')).toHaveText('6.000');
+    await expect(page.getByTestId('total-time')).toHaveText('1 min 0 s');
+    await expect(page.getByTestId('total-attempts')).toHaveText('3');
+    await expect(page.getByTestId('total-stars')).toHaveText('9 de 9');
+    for (const title of titles) await expect(page.locator('.congrats-list').getByText(title)).toBeVisible();
+    for (const name of ['Maestro de la catapulta', 'Estrés eliminado', 'Campeón de DeStress']) {
+      await expect(page.locator('.congrats-list').getByText(name)).toBeVisible();
+    }
+
+    // Still reachable from home afterwards.
+    await page.getByRole('button', { name: 'Volver al inicio' }).click();
+    await expect(page).toHaveURL(/#\/$/);
+    await page.getByRole('button', { name: 'Ver felicitaciones' }).click();
+    await expect(page).toHaveURL(/#\/congrats$/);
+    await page.getByRole('button', { name: 'Volver a jugar' }).click();
+    await expect(page).toHaveURL(/#\/play\/siege$/);
+    await page.goto('./#/congrats');
+
+    // Free mode: no limits, its own stats, challenge untouched.
+    await page.getByRole('button', { name: 'Modo libre' }).click();
+    await expect(page).toHaveURL(/#\/free$/);
+    const before = await readSave(page);
+    await page.getByLabel('Sin límite de tiempo').check();
+    await page.getByLabel('Sin límite de lanzamientos o acciones').check();
+    await page.getByRole('button', { name: 'Jugar: Oficina en crisis' }).click();
+    await expect(page).toHaveURL(/#\/free\/office$/);
+    await expect(page.getByText(t.free.badge)).toBeVisible();
+    await startLevel(page);
+    expect(await page.evaluate(() => window.__destressTest!.options())).toEqual({
+      mode: 'free',
+      timeLimit: false,
+      attemptLimit: false,
+      assist: false,
+    });
+    await finishWith(page, 'win', { score: 9999, stars: 3, activeTimeMs: 5000, stats: { maxCombo: 50 } });
+    await expect(page.getByTestId('result-win')).toBeVisible();
+    await expect(page.getByTestId('achievement-toast')).toHaveCount(0);
+    await expect(page.getByText('¡Nuevo récord!')).toHaveCount(0);
+    await page.getByTestId('result-win').getByRole('button', { name: 'Continuar' }).click();
+    await expect(page).toHaveURL(/#\/free$/);
+    const card = page.getByTestId('free-office');
+    await expect(card).toContainText('1 partida');
+    await expect(card).toContainText('Tiempo: 5 s');
+    await expect(card).toContainText('Mejor puntuación: 9.999');
+    const after = await readSave(page);
+    expect(after.levels).toEqual(before.levels);
+    expect(after.achievements).toEqual(before.achievements);
+    expect(after.challengeTotals).toEqual(before.challengeTotals);
+    expect(after.freeModeStats).toEqual({ office: { plays: 1, activeTimeMs: 5000, bestScore: 9999 } });
+
+    await page.getByRole('button', { name: 'Volver al inicio' }).click();
+    await expect(page.getByRole('button', { name: 'Comenzar desafío' })).toBeVisible();
+    await expect(page.getByTestId('free-mode-entry').getByRole('button', { name: 'Modo libre' })).toBeEnabled();
+  });
+
+  for (const [label, clipboardWorks, expected] of [
+    ['copies the link and confirms', true, t.congrats.shareCopied],
+    ['shows the link when copying fails', false, t.congrats.shareManual],
+  ] as const) {
+    test(`without native share, «Compartir DeStress» ${label}`, async ({ page }) => {
+      await page.addInitScript((works) => {
+        Object.defineProperty(Navigator.prototype, 'share', { configurable: true, value: undefined });
+        Object.defineProperty(navigator, 'clipboard', {
+          configurable: true,
+          value: { writeText: () => (works ? Promise.resolve() : Promise.reject(new Error('denied'))) },
+        });
+      }, clipboardWorks);
+      await completeChallenge(page);
+      await page.getByRole('button', { name: 'Compartir DeStress' }).click();
+      await expect(page.getByText(expected)).toBeVisible();
+      await expect(page.getByLabel(t.congrats.shareLinkLabel)).toHaveCount(clipboardWorks ? 0 : 1);
+    });
+  }
+
+  test('with native share, «Compartir DeStress» opens it', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, 'share', {
+        configurable: true,
+        value: (data: ShareData) => {
+          (window as unknown as { shared: ShareData }).shared = data;
+          return Promise.resolve();
+        },
+      });
+    });
+    await completeChallenge(page);
+    await page.getByRole('button', { name: 'Compartir DeStress' }).click();
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { shared?: ShareData }).shared?.title))
+      .toBe('DeStress');
+  });
 });

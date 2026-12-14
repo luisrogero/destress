@@ -86,9 +86,9 @@ describe('scores and records', () => {
     expect(getLevel(save, 'siege')).toMatchObject({ completed: true, bestScore: 900, attempts: 2 });
   });
 
-  it('free mode matches count attempts and time but do not touch progression', () => {
+  it('free mode matches do not touch the challenge, not even attempts or time', () => {
     const save = applyResult(createInitialSave(), { gameId: 'siege', mode: 'free', result: win(5000, 3) });
-    expect(getLevel(save, 'siege')).toMatchObject({ completed: false, bestScore: 0, attempts: 1, activeTimeMs: 5000 });
+    expect(getLevel(save, 'siege')).toEqual(getLevel(createInitialSave(), 'siege'));
   });
 
   it('does not mutate the previous save', () => {

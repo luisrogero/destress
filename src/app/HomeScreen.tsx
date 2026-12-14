@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import type { GameDefinition } from '../games/contract';
 import { t } from '../i18n/es';
+import { ACHIEVEMENT_IDS } from '../progress/achievements';
 import { completedCount, getLevel, levelStatus, type LevelStatus } from '../progress/progression';
 import type { SaveData } from '../progress/save';
 import { Icon, Logo, type IconName } from './ui';
@@ -9,16 +10,20 @@ type Props = {
   games: GameDefinition[];
   save: SaveData;
   canContinue: boolean;
+  /** The three levels are completed: free mode and the congratulations open. */
+  allDone: boolean;
   onStart(): void;
   onContinue(): void;
   onPlay(id: string): void;
+  onOpen(path: string): void;
 };
 
 const STATUS_ICON: Record<LevelStatus, IconName> = { locked: 'lock', available: 'play', completed: 'check' };
 
-export function HomeScreen({ games, save, canContinue, onStart, onContinue, onPlay }: Props) {
+export function HomeScreen({ games, save, canContinue, allDone, onStart, onContinue, onPlay, onOpen }: Props) {
   const [phrase] = useState(() => t.phrases[Math.floor(Math.random() * t.phrases.length)]);
   const done = completedCount(games, save);
+  const earned = ACHIEVEMENT_IDS.filter((id) => save.achievements[id]).length;
 
   return (
     <div className="home">
@@ -110,6 +115,32 @@ export function HomeScreen({ games, save, canContinue, onStart, onContinue, onPl
             );
           })}
         </ul>
+      </section>
+
+      <section className="more" aria-labelledby="more-title">
+        <h2 id="more-title" className="section-title">
+          {t.home.more}
+        </h2>
+        <div className="more-actions">
+          <button className="btn btn-secondary btn-lg" onClick={() => onOpen('/achievements')}>
+            <Icon name="trophy" /> {t.home.achievements} ({t.achievements.count(earned, ACHIEVEMENT_IDS.length)})
+          </button>
+          <div className="more-item" data-testid="free-mode-entry">
+            <button className="btn btn-secondary btn-lg" disabled={!allDone} onClick={() => onOpen('/free')}>
+              <Icon name={allDone ? 'play' : 'lock'} filled={allDone} /> {t.home.free}
+            </button>
+            {!allDone && (
+              <p className="status status-locked">
+                <Icon name="lock" /> {t.home.status.locked}: {t.free.locked}
+              </p>
+            )}
+          </div>
+          {allDone && (
+            <button className="btn btn-secondary btn-lg" onClick={() => onOpen('/congrats')}>
+              <Icon name="star" filled /> {t.home.congrats}
+            </button>
+          )}
+        </div>
       </section>
     </div>
   );

@@ -30,8 +30,10 @@ export type SaveData = {
   settings: Settings;
   /** Filled by the achievements feature. */
   achievements: Record<string, AchievementState>;
-  /** Named stats per game accumulated in free mode. */
+  /** Per game in free mode: plays, activeTimeMs and bestScore. */
   freeModeStats: Record<string, Record<string, number>>;
+  /** Named stats per game summed over every challenge match (cumulative achievements). */
+  challengeTotals: Record<string, Record<string, number>>;
 };
 
 export const initialLevel: LevelProgress = {
@@ -59,6 +61,7 @@ export function createInitialSave(): SaveData {
     settings: { ...initialSettings },
     achievements: {},
     freeModeStats: {},
+    challengeTotals: {},
   };
 }
 
@@ -102,6 +105,9 @@ function normalizeMap<T>(raw: unknown, item: (v: unknown) => T | null): Record<s
   return out;
 }
 
+const numberMap = (v: unknown) =>
+  isRecord(v) ? normalizeMap(v, (n) => (typeof n === 'number' && Number.isFinite(n) ? n : null)) : null;
+
 /**
  * Turns anything read from storage (missing, corrupt, from an older version)
  * into a valid save, keeping every field that is still valid. Older versions
@@ -116,8 +122,7 @@ export function normalizeSave(raw: unknown): SaveData {
     achievements: normalizeMap(raw.achievements, (v) =>
       isRecord(v) && typeof v.unlockedAt === 'number' ? { unlockedAt: v.unlockedAt } : null,
     ),
-    freeModeStats: normalizeMap(raw.freeModeStats, (v) =>
-      isRecord(v) ? normalizeMap(v, (n) => (typeof n === 'number' && Number.isFinite(n) ? n : null)) : null,
-    ),
+    freeModeStats: normalizeMap(raw.freeModeStats, numberMap),
+    challengeTotals: normalizeMap(raw.challengeTotals, numberMap),
   };
 }

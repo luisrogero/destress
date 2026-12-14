@@ -8,6 +8,18 @@ export const CONFIG = {
     /** Consecutive defeats on a level before the optional assist is offered. */
     defeatsBeforeAssistOffer: 3,
   },
+  /** Provisional achievement thresholds; only challenge matches count. */
+  achievements: {
+    castleDestroyerPercent: 95,
+    chaosArchitectShotPercent: 40,
+    bugSpecialistTotal: 20,
+    printerDestroyerTotal: 5,
+    comboMasterCombo: 15,
+    chainGeniusChain: 8,
+  },
+  contact: {
+    email: 'luis.rogero@tallertechnologies.net',
+  },
   audio: {
     defaultVolume: 0.7,
     /** Seconds between two chords of the ambient music. */

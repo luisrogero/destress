@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, finishWith, readSave, startLevel, test } from './fixtures';
 import { t } from '../src/i18n/es';
+import { keyboardShot, playSolution } from './siege-helpers';
 
 test.describe('home', () => {
   test('first visit shows the full home and only level 1 is available', async ({ page }) => {
@@ -180,8 +181,8 @@ test.describe('playing', () => {
       await paused.getByRole('button', { name: 'Reanudar' }).click();
     });
 
-    // Win with the provisional game's own button: it reports its active clock.
-    await page.getByRole('button', { name: 'Ganar' }).click();
+    // Win by playing the game for real: it reports its active clock.
+    await playSolution(page, keyboardShot);
     await expect(page.getByTestId('result-win')).toBeVisible();
     const totalMs = Date.now() - startedAt;
     const { activeTimeMs } = (await readSave(page)).levels.siege;

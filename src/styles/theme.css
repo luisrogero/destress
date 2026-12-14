@@ -1,0 +1,36 @@
+/* DeStress theme: dark blue, mint and white; each game adds its own accent (--game). */
+:root {
+  --navy-950: #060c1f;
+  --navy-900: #0b1530;
+  --navy-800: #12204a;
+  --navy-700: #1c2e60;
+  --navy-600: #2a3f7a;
+  --mint: #3ee6b0;
+  --mint-deep: #17b889;
+  --mint-soft: rgb(62 230 176 / 14%);
+  --white: #ffffff;
+  --text: #e8eefc;
+  --text-muted: #a3b3d6;
+  --danger: #ff7a7a;
+  --gold: #ffd166;
+  --game: var(--mint);
+
+  --font-display: 'Outfit Variable', system-ui, sans-serif;
+  --font-body: 'Inter Variable', system-ui, sans-serif;
+
+  --radius-sm: 10px;
+  --radius: 16px;
+  --radius-lg: 24px;
+  --shadow: 0 12px 40px rgb(0 0 0 / 35%);
+  --focus: 0 0 0 3px var(--navy-900), 0 0 0 6px var(--mint);
+  --touch: 44px;
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-fast: 140ms;
+  --t-screen: 360ms;
+}
+
+:root[data-motion='reduced'] {
+  --t-fast: 0ms;
+  --t-screen: 0ms;
+}

@@ -103,27 +103,27 @@ export const OFFICE = {
   specials: {
     meeting: {
       name: 'Reunión que pudo ser un email', place: 'wall', hp: 1, points: 30, material: 'light', sound: 'impact-paper', breakStyle: 'papers',
-      effect: { bonus: 80 }, message: '¡Esa reunión ahora es un email de dos líneas!',
+      effect: { bonus: 80 }, message: '¡Reunión cancelada!',
     },
     prodBug: {
       name: 'Bug en producción', place: 'desk', hp: 2, points: 40, material: 'light', sound: 'funny-squeak', breakStyle: 'squash',
-      effect: { boost: 1.5, boostMs: 4000 }, message: 'Bug aplastado en producción. Nadie se enteró.',
+      effect: { boost: 1.5, boostMs: 4000 }, message: '¡Bug eliminado!',
     },
     failedDeploy: {
       name: 'Deploy fallido', place: 'floor', hp: 2, points: 40, material: 'iron', sound: 'impact-metal', breakStyle: 'sparks',
-      effect: { bonus: 60 }, message: 'Rollback exitoso: como si nunca hubiera pasado.',
+      effect: { bonus: 60 }, message: '¡Deploy exitoso!',
     },
     error500: {
       name: 'Error 500', place: 'wall', hp: 1, points: 30, material: 'iron', sound: 'impact-glass', breakStyle: 'apart',
-      effect: { boost: 1.5, boostMs: 4000 }, message: 'Error 500 resuelto: era el servidor del vecino.',
+      effect: { boost: 1.5, boostMs: 4000 }, message: '¡Error 500 solucionado!',
     },
     urgentTicket: {
       name: 'Ticket urgente', place: 'desk', hp: 1, points: 30, material: 'light', sound: 'impact-paper', breakStyle: 'papers',
-      effect: { bonus: 50 }, message: 'Ticket urgente cerrado. No era tan urgente.',
+      effect: { bonus: 50 }, message: '¡Ticket resuelto!',
     },
     offlinePrinter: {
       name: 'Impresora sin conexión', place: 'floor', hp: 3, points: 50, material: 'iron', sound: 'impact-metal', breakStyle: 'sparks',
-      effect: { bonus: 100 }, message: 'La impresora volvió a estar en línea… en pedacitos.',
+      effect: { bonus: 100 }, message: '¡Impresora finalmente reparada!',
     },
     deadline: {
       name: 'Deadline imposible', place: 'wall', hp: 2, points: 40, material: 'light', sound: 'impact-paper', breakStyle: 'papers',

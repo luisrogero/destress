@@ -113,6 +113,18 @@ describe('scoring', () => {
     expect(match.stats.printersDestroyed).toBe(1);
   });
 
+  it('specials use the brief\'s humorous messages', () => {
+    const messages = Object.fromEntries(Object.entries(OFFICE.specials).map(([kind, s]) => [kind, s.message]));
+    expect(messages).toMatchObject({
+      urgentTicket: '¡Ticket resuelto!',
+      meeting: '¡Reunión cancelada!',
+      prodBug: '¡Bug eliminado!',
+      error500: '¡Error 500 solucionado!',
+      failedDeploy: '¡Deploy exitoso!',
+      offlinePrinter: '¡Impresora finalmente reparada!',
+    });
+  });
+
   it('specials give bonus points or multiply the score and bring their message', () => {
     const match = new OfficeMatch({ seed: SEED, timeLimit: false, assist: false });
     const seen = new Set<string>();

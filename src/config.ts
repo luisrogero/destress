@@ -41,11 +41,13 @@ export const CONFIG = {
   },
   audio: {
     defaultVolume: 0.7,
-    /** Music volume the «Música ambiental» switch (and a 1.0 save with music on) sets. */
+    /** Music volume a 1.0 save with music on gets. */
     musicOnVolume: 1,
     /** Seconds between two chords of the ambient music. */
     musicChordSeconds: 8,
     musicGain: 0.18,
+    /** Simultaneous plays of one recorded sound; more are skipped so it never saturates. */
+    maxVoicesPerSound: 4,
   },
   physics: {
     /** Fixed simulation step: the same input always produces the same result. */

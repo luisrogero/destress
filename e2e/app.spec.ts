@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { gzipSync } from 'node:zlib';
-import { expect, finishWith, readSave, startLevel, test } from './fixtures';
+import { expect, finishWith, readSave, seedSave, startLevel, test, V1_FINISHED } from './fixtures';
 import { t } from '../src/i18n/es';
 import { keyboardShot, playSolution } from './siege-helpers';
 
@@ -18,7 +18,7 @@ test.describe('home', () => {
     const phrase = (await page.getByTestId('phrase').textContent())!.replace(/[“”]/g, '');
     expect(t.phrases).toContain(phrase);
     await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
-    await expect(page.getByText('0 de 3 niveles completados')).toBeVisible();
+    await expect(page.getByText('0 de 8 niveles completados')).toBeVisible();
     await expect(page.getByTestId('sound-toggle')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Instrucciones' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Comenzar desafío' })).toBeVisible();
@@ -31,6 +31,18 @@ test.describe('home', () => {
     await expect(page.getByTestId('status-office').locator('svg')).toHaveCount(1);
     await expect(page.getByRole('button', { name: 'Jugar: Oficina en crisis' })).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Jugar: Asedio medieval' })).toBeEnabled();
+    // The five games not built yet are listed as «Próximamente», with nothing to play.
+    for (const [id, title] of [
+      ['pressure', 'Presión extrema'],
+      ['cleaning', 'Limpieza extrema'],
+      ['demolition', 'Demolición extrema'],
+      ['zen', 'Tiro zen'],
+      ['blackhole', 'Agujero negro'],
+    ] as const) {
+      await expect(page.getByTestId(`card-${id}`)).toContainText(title);
+      await expect(page.getByTestId(`status-${id}`)).toHaveText('Próximamente');
+      await expect(page.getByTestId(`card-${id}`).getByRole('button')).toHaveCount(0);
+    }
 
     // The game engine is not part of the initial load.
     expect(scripts).toHaveLength(1);
@@ -86,7 +98,7 @@ test.describe('playing', () => {
     await expect(page.getByTestId('status-siege')).toHaveText('Completado');
     await expect(page.getByTestId('status-office')).toHaveText('Disponible');
     await expect(page.getByTestId('card-siege')).toContainText('Récord: 2.345');
-    await expect(page.getByText('1 de 3 niveles completados')).toBeVisible();
+    await expect(page.getByText('1 de 8 niveles completados')).toBeVisible();
     const save = await readSave(page);
     expect(save.levels.siege).toMatchObject({ completed: true, bestScore: 2345, bestStars: 3, attempts: 1 });
   });
@@ -121,10 +133,12 @@ test.describe('playing', () => {
     await page.getByRole('button', { name: 'Activar ayuda' }).click();
     await expect(page.getByText('Ayuda activada')).toBeVisible();
     await expect(page.locator('[data-testid="stage"] canvas')).toHaveCount(1);
-    expect((await readSave(page)).levels.siege).toMatchObject({ consecutiveDefeats: 3, assist: true, completed: false });
+    expect((await readSave(page)).levels.siege).toMatchObject({ consecutiveDefeats: 3, assists: ['extraShot'], completed: false });
+    // The game receives its assist as in 1.0.
+    expect(await page.evaluate(() => window.__destressTest!.options())).toMatchObject({ assist: true, assists: ['extraShot'] });
   });
 
-  test('completing the third level leads to the congratulations screen', async ({ page }) => {
+  test('completing the three playable levels returns home: level 4 is next but «Próximamente»', async ({ page }) => {
     await page.goto('./');
     await page.getByRole('button', { name: 'Comenzar desafío' }).click();
     for (const title of ['Asedio medieval', 'Oficina en crisis', 'Reacción en cadena']) {
@@ -133,7 +147,15 @@ test.describe('playing', () => {
       await finishWith(page, 'win');
       await page.getByTestId('result-win').getByRole('button', { name: 'Continuar' }).click();
     }
-    await expect(page.getByRole('heading', { name: t.congrats.title })).toBeVisible();
+    await expect(page).toHaveURL(/#\/$/);
+    await expect(page.getByText('3 de 8 niveles completados')).toBeVisible();
+    await expect(page.getByTestId('status-pressure')).toHaveText('Próximamente');
+    await expect(page.getByTestId('free-mode-entry').getByRole('button', { name: 'Modo libre' })).toBeDisabled();
+    for (const path of ['play/pressure', 'congrats', 'free']) {
+      await page.goto(`./#/${path}`);
+      await expect(page.getByTestId('stage')).toHaveCount(0);
+      expect(new URL(page.url()).hash).toBe('#/');
+    }
   });
 
   test('"Continuar jugando" appears with progress and goes to the first unfinished level', async ({ page }) => {
@@ -235,6 +257,7 @@ test.describe('sound and settings', () => {
     await dialog.getByLabel('Música ambiental').check();
     await dialog.getByLabel('Movimiento reducido').selectOption('on');
     await dialog.getByLabel('Sacudida de pantalla').uncheck();
+    await dialog.getByLabel('Calidad gráfica').selectOption('high');
 
     await page.reload();
     expect(await page.evaluate(() => window.__probe.audioContexts)).toBe(0);
@@ -245,12 +268,20 @@ test.describe('sound and settings', () => {
     await expect(dialog.getByLabel('Música ambiental')).toBeChecked();
     await expect(dialog.getByLabel('Movimiento reducido')).toHaveValue('on');
     await expect(dialog.getByLabel('Sacudida de pantalla')).not.toBeChecked();
+    await expect(dialog.getByLabel('Calidad gráfica')).toHaveValue('high');
     expect(await page.evaluate(() => document.documentElement.dataset.motion)).toBe('reduced');
 
     await dialog.getByRole('button', { name: 'Cerrar' }).click();
     await page.getByRole('button', { name: 'Activar sonido' }).click();
     await expect(page.getByRole('button', { name: 'Silenciar sonido' })).toBeVisible();
-    expect((await readSave(page)).settings).toMatchObject({ muted: false, volume: 0.3, music: true });
+    const { settings } = await readSave(page);
+    expect(settings).toMatchObject({ silent: false, masterVolume: 0.3, graphicsQuality: 'high' });
+    expect(settings.musicVolume).toBeGreaterThan(0);
+
+    // The graphics quality reaches the game in its environment.
+    await page.goto('./#/play/siege');
+    await startLevel(page);
+    expect(await page.evaluate(() => window.__destressTest!.env())).toMatchObject({ graphicsQuality: 'high' });
   });
 
   test('reduced motion follows the system by default', async ({ page }) => {
@@ -306,6 +337,8 @@ test.describe('sound and settings', () => {
     await page.reload();
     await expect(page.getByTestId('status-siege')).toHaveText('Disponible');
     await expect(page.getByText(t.app.storageUnavailable)).toHaveCount(0);
+    // The unreadable text is kept untouched in the backup key.
+    expect(await page.evaluate(() => localStorage.getItem('destress:save:backup'))).toBe('{"levels": [oops');
 
     await page.evaluate(() => sessionStorage.setItem('phase', 'blocked'));
     await page.reload();
@@ -375,26 +408,21 @@ test.describe('accessibility and layout', () => {
 test.describe('achievements, congratulations and free mode', () => {
   const titles = ['Asedio medieval', 'Oficina en crisis', 'Reacción en cadena'];
 
-  async function completeChallenge(page: Page) {
-    await page.goto('./');
-    await page.getByRole('button', { name: 'Comenzar desafío' }).click();
-    for (const [i, title] of titles.entries()) {
-      await expect(page.getByRole('heading', { name: title, level: 2 })).toBeVisible();
-      await startLevel(page);
-      await finishWith(page, 'win', { score: 1000 * (i + 1), stars: 3, activeTimeMs: 20_000 });
-      await page.getByTestId('result-win').getByRole('button', { name: 'Continuar' }).click();
-    }
+  /** Whoever finished 1.0 keeps the congratulations and free mode. */
+  async function finishedIn1_0(page: Page) {
+    await seedSave(page, V1_FINISHED);
+    await page.goto('./#/congrats');
   }
 
-  test('free mode and congratulations stay locked until the three levels are completed', async ({ page }) => {
+  test('free mode and congratulations stay locked until the challenge is finished', async ({ page }) => {
     await page.goto('./');
     const entry = page.getByTestId('free-mode-entry');
     await expect(entry.getByRole('button', { name: 'Modo libre' })).toBeDisabled();
     await expect(entry.getByText(t.free.locked)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Ver felicitaciones' })).toHaveCount(0);
-    for (const path of ['free', 'free/siege', 'congrats']) {
+    for (const path of ['free', 'free/siege', 'congrats', 'play/pressure']) {
       await page.goto(`./#/${path}`);
-      await expect(page.getByText(t.free.lockedNotice)).toBeVisible();
+      await expect(page.getByText(path === 'play/pressure' ? t.app.lockedLevel : t.free.lockedNotice)).toBeVisible();
       await expect(page.getByRole('button', { name: 'Comenzar desafío' })).toBeVisible();
       await expect(page.getByTestId('stage')).toHaveCount(0);
       expect(new URL(page.url()).hash).toBe('#/');
@@ -423,8 +451,11 @@ test.describe('achievements, congratulations and free mode', () => {
     await expect(page.getByRole('button', { name: 'Comenzar desafío' })).toBeVisible();
   });
 
-  test('three levels → congratulations → free mode → choose a game → home', async ({ page }) => {
-    await completeChallenge(page);
+  test('finished 1.0 save → congratulations → free mode for the 1.0 games → choose a game → home', async ({ page }) => {
+    await finishedIn1_0(page);
+    // Migrated, with the original 1.0 text kept apart.
+    expect(await page.evaluate(() => localStorage.getItem('destress:save:backup'))).toBe(JSON.stringify(V1_FINISHED));
+    expect((await readSave(page)).version).toBe(2);
 
     // Congratulations: text, email, summary, achievements.
     await expect(page).toHaveURL(/#\/congrats$/);
@@ -463,6 +494,7 @@ test.describe('achievements, congratulations and free mode', () => {
     // Free mode: no limits, its own stats, challenge untouched.
     await page.getByRole('button', { name: 'Modo libre' }).click();
     await expect(page).toHaveURL(/#\/free$/);
+    await expect(page.locator('[data-testid^="free-"]')).toHaveCount(3);
     const before = await readSave(page);
     await page.getByLabel('Sin límite de tiempo').check();
     await page.getByLabel('Sin límite de lanzamientos o acciones').check();
@@ -475,6 +507,7 @@ test.describe('achievements, congratulations and free mode', () => {
       timeLimit: false,
       attemptLimit: false,
       assist: false,
+      assists: [],
     });
     await finishWith(page, 'win', { score: 9999, stars: 3, activeTimeMs: 5000, stats: { maxCombo: 50 } });
     await expect(page.getByTestId('result-win')).toBeVisible();
@@ -495,6 +528,14 @@ test.describe('achievements, congratulations and free mode', () => {
     await page.getByRole('button', { name: 'Volver al inicio' }).click();
     await expect(page.getByRole('button', { name: 'Comenzar desafío' })).toBeVisible();
     await expect(page.getByTestId('free-mode-entry').getByRole('button', { name: 'Modo libre' })).toBeEnabled();
+
+    // Level 4 is available for whoever finished 1.0, but «Próximamente» cannot be opened, not even by its address.
+    await expect(page.getByTestId('status-pressure')).toHaveText('Próximamente');
+    for (const path of ['play/pressure', 'free/pressure']) {
+      await page.goto(`./#/${path}`);
+      await expect(page.getByTestId('stage')).toHaveCount(0);
+      expect(new URL(page.url()).hash).toBe('#/');
+    }
   });
 
   for (const [label, clipboardWorks, expected] of [
@@ -509,7 +550,7 @@ test.describe('achievements, congratulations and free mode', () => {
           value: { writeText: () => (works ? Promise.resolve() : Promise.reject(new Error('denied'))) },
         });
       }, clipboardWorks);
-      await completeChallenge(page);
+      await finishedIn1_0(page);
       await page.getByRole('button', { name: 'Compartir DeStress' }).click();
       await expect(page.getByText(expected)).toBeVisible();
       await expect(page.getByLabel(t.congrats.shareLinkLabel)).toHaveCount(clipboardWorks ? 0 : 1);
@@ -526,7 +567,7 @@ test.describe('achievements, congratulations and free mode', () => {
         },
       });
     });
-    await completeChallenge(page);
+    await finishedIn1_0(page);
     await page.getByRole('button', { name: 'Compartir DeStress' }).click();
     await expect
       .poll(() => page.evaluate(() => (window as unknown as { shared?: ShareData }).shared?.title))

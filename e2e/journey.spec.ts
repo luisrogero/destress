@@ -55,7 +55,7 @@ async function expectInitialHome(page: Page) {
   await expect(page.getByTestId('status-siege')).toHaveText('Disponible');
   await expect(page.getByTestId('status-office')).toHaveText('Bloqueado');
   await expect(page.getByTestId('status-chain')).toHaveText('Bloqueado');
-  await expect(page.getByText('0 de 3 niveles completados')).toBeVisible();
+  await expect(page.getByText('0 de 8 niveles completados')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Continuar jugando' })).toHaveCount(0);
   await expect(page.getByTestId('free-mode-entry').getByRole('button', { name: 'Modo libre' })).toBeDisabled();
 }
@@ -85,17 +85,15 @@ async function fullJourney(page: Page, pointer: Pointer) {
     expect((await readSave(page)).levels[id]).toMatchObject({ completed: true });
     await pointer.tap(result.getByRole('button', { name: 'Continuar' }));
   }
-  await expect(page).toHaveURL(/#\/congrats$/);
-  await expect(page.getByRole('heading', { name: t.congrats.title })).toBeVisible();
+  // Level 4 is still «Próximamente», so the challenge goes back home.
+  await expect(page).toHaveURL(/#\/$/);
+  await expect(page.getByTestId('status-pressure')).toHaveText('Próximamente');
 
   // 3 · A reload keeps everything.
   const saved = await readSave(page);
-  expect(Object.values(saved.achievements).length).toBeGreaterThan(0);
   await page.reload();
-  await expect(page.getByRole('heading', { name: t.congrats.title })).toBeVisible();
   expect(await readSave(page)).toEqual(saved);
-  await pointer.tap(page.getByRole('button', { name: 'Volver al inicio' }));
-  await expect(page.getByText('3 de 3 niveles completados')).toBeVisible();
+  await expect(page.getByText('3 de 8 niveles completados')).toBeVisible();
   for (const id of ['siege', 'office', 'chain'] as const) {
     const level = saved.levels[id];
     await expect(page.getByTestId(`status-${id}`)).toHaveText('Completado');
@@ -112,7 +110,12 @@ async function fullJourney(page: Page, pointer: Pointer) {
   await expect(settings.getByLabel('Sacudida de pantalla')).not.toBeChecked();
   await pointer.tap(settings.getByRole('button', { name: 'Cerrar' }));
 
-  // 4 · Free mode: every game, without limits.
+  // 4 · Free mode: every 1.0 game, without limits (open as for whoever finished 1.0).
+  await page.evaluate(() => {
+    const save = JSON.parse(localStorage.getItem('destress:save')!);
+    localStorage.setItem('destress:save', JSON.stringify({ ...save, legacyFreeMode: true }));
+  });
+  await page.reload();
   const openFree = async (id: GameId) => {
     await pointer.tap(page.getByTestId('free-mode-entry').getByRole('button', { name: 'Modo libre' }));
     await expect(page).toHaveURL(/#\/free$/);
@@ -128,6 +131,7 @@ async function fullJourney(page: Page, pointer: Pointer) {
       timeLimit: false,
       attemptLimit: false,
       assist: false,
+      assists: [],
     });
   };
   const backHome = async () => {

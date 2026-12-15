@@ -2,11 +2,30 @@
 export const CONFIG = {
   storage: {
     key: 'destress:save',
-    version: 1,
+    version: 2,
+    /** The original text of an older or unreadable save, copied once before it is replaced; never deleted. */
+    backupKey: 'destress:save:backup',
   },
   progression: {
-    /** Consecutive defeats on a level before the optional assist is offered. */
+    /** Consecutive defeats on a level before an optional assist is offered. */
     defeatsBeforeAssistOffer: 3,
+  },
+  /** The games of DeStress 1.0: whoever finished 1.0 keeps free mode for them. */
+  legacyGames: ['siege', 'office', 'chain'],
+  /** «Pausa rápida» plays the first unlocked game of this list; else the shortest unlocked one. */
+  quickPause: {
+    priority: ['cleaning', 'zen', 'pressure'],
+  },
+  graphics: {
+    defaultQuality: 'medium',
+  },
+  /** External resources (src/assets/<game id>/ and src/assets/shared/), checked by src/assets/assets.test.ts. */
+  assets: {
+    maxFileBytes: 1_500_000,
+    maxGameBytes: 8_000_000,
+    licenses: ['CC0-1.0', 'CC-BY-3.0', 'CC-BY-4.0'],
+    /** Audio formats current Chrome, Firefox and Safari all decode. */
+    audioFormats: ['.mp3', '.m4a', '.wav'],
   },
   /** Provisional achievement thresholds; only challenge matches count. */
   achievements: {
@@ -22,6 +41,8 @@ export const CONFIG = {
   },
   audio: {
     defaultVolume: 0.7,
+    /** Music volume the «Música ambiental» switch (and a 1.0 save with music on) sets. */
+    musicOnVolume: 1,
     /** Seconds between two chords of the ambient music. */
     musicChordSeconds: 8,
     musicGain: 0.18,

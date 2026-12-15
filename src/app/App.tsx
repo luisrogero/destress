@@ -1,20 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { AudioEngine } from '../audio/AudioEngine';
+import { AudioEngine, type AudioSettings } from '../audio/AudioEngine';
+import { isPlayable } from '../games/contract';
 import { registry } from '../games/registry';
 import { t } from '../i18n/es';
 import { unlockAchievements } from '../progress/achievements';
 import {
-  allCompleted,
+  acceptAssist,
   applyResult,
+  assistedRecords,
+  assistToOffer,
+  canStart,
+  challengeFinished,
   firstUnfinished,
+  freeModeGames,
   getLevel,
   hasProgress,
   isNewRecord,
-  levelStatus,
   nextGame,
   resetProgress,
-  setAssist,
-  shouldOfferAssist,
   type MatchRecord,
 } from '../progress/progression';
 import type { SaveData, Settings } from '../progress/save';
@@ -61,6 +64,9 @@ const subscribeMotion = (cb: () => void) => {
   return () => mq.removeEventListener('change', cb);
 };
 
+// Until the settings dialog is redesigned, the audio engine only knows one volume, mute and music on/off.
+const audioSettings = (s: Settings): AudioSettings => ({ muted: s.silent, volume: s.masterVolume, music: s.musicVolume > 0 });
+
 export function App() {
   const [storage] = useState(getBrowserStorage);
   const [initial] = useState(() => loadSave(storage));
@@ -68,7 +74,7 @@ export function App() {
   const [persistent, setPersistent] = useState(initial.persistent);
   const saveRef = useRef(save);
   saveRef.current = save;
-  const [audio] = useState(() => new AudioEngine(initial.data.settings));
+  const [audio] = useState(() => new AudioEngine(audioSettings(initial.data.settings)));
   const [dialog, setDialog] = useState<'help' | 'settings' | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [freeLimits, setFreeLimits] = useState<FreeLimits>({ timeLimit: true, attemptLimit: true });
@@ -78,16 +84,18 @@ export function App() {
   const games = useMemo(() => registry.list(), []);
   const systemReducedMotion = useSyncExternalStore(subscribeMotion, () => window.matchMedia(reducedMotionQuery).matches);
   const reducedMotion = save.settings.reducedMotion ?? systemReducedMotion;
+  const { screenShake, graphicsQuality } = save.settings;
   const env = useMemo(
-    () => ({ reducedMotion, screenShake: save.settings.screenShake }),
-    [reducedMotion, save.settings.screenShake],
+    () => ({ reducedMotion, screenShake, graphicsQuality }),
+    [reducedMotion, screenShake, graphicsQuality],
   );
 
+  // Not persistent also protects what is stored (e.g. a save whose backup could not be made).
   useEffect(() => {
-    if (!writeSave(storage, save)) setPersistent(false);
-  }, [storage, save]);
+    if (persistent && !writeSave(storage, save)) setPersistent(false);
+  }, [storage, save, persistent]);
 
-  useEffect(() => audio.configure(save.settings), [audio, save.settings]);
+  useEffect(() => audio.configure(audioSettings(save.settings)), [audio, save.settings]);
 
   useEffect(() => {
     document.documentElement.dataset.motion = reducedMotion ? 'reduced' : 'full';
@@ -110,14 +118,15 @@ export function App() {
     };
   }, [audio]);
 
-  // A locked or unknown level cannot be entered, not even by its address; nor
-  // can free mode or the congratulations before the three levels are completed.
-  const done = allCompleted(games, save);
+  // A locked, unknown or «Próximamente» level cannot be entered, not even by
+  // its address; nor can free mode or the congratulations before they open.
+  const done = challengeFinished(games, save);
+  const freeGames = freeModeGames(games, save);
   const blocked =
     route.name === 'play'
-      ? levelStatus(games, save, route.id) === 'locked'
+      ? !canStart(games, save, route.id)
       : route.name === 'free-play'
-        ? !done || !registry.get(route.id)
+        ? !freeGames.some((g) => g.id === route.id)
         : (route.name === 'free' || route.name === 'congrats') && !done;
   const blockedNotice = route.name === 'play' ? t.app.lockedLevel : t.free.lockedNotice;
   useEffect(() => {
@@ -131,15 +140,27 @@ export function App() {
 
   const handleResult = useCallback((record: MatchRecord): ResultInfo => {
     const before = saveRef.current;
-    const { save: after, unlocked } = unlockAchievements(applyResult(before, record), record, games);
+    const game = registry.get(record.gameId)!;
+    const full = { ...record, assisted: record.mode === 'challenge' && assistedRecords(game, before) };
+    const { save: after, unlocked } = unlockAchievements(applyResult(before, full), full, games);
     saveRef.current = after;
     setSave(after);
     return {
-      newRecord: isNewRecord(before, record),
-      offerAssist: record.mode === 'challenge' && shouldOfferAssist(after, record.gameId),
+      newRecord: isNewRecord(before, full),
+      offerAssist: record.mode === 'challenge' && assistToOffer(game, after) !== undefined,
       unlocked,
     };
   }, [games]);
+
+  /** Accepts the assist on offer and returns the assists now on. */
+  const enableAssist = (id: string): readonly string[] => {
+    const current = saveRef.current;
+    const offer = assistToOffer(registry.get(id)!, current);
+    const after = offer ? acceptAssist(current, id, offer.id) : current;
+    saveRef.current = after;
+    setSave(after);
+    return getLevel(after, id).assists;
+  };
 
   const play = (id: string) => {
     setNotice(null);
@@ -151,18 +172,20 @@ export function App() {
     navigate(path);
   };
 
+  // Past the last playable level: the congratulations if open, else home.
   const continueFrom = (id: string) => {
     const next = nextGame(games, id);
-    navigate(next ? `/play/${next.id}` : '/congrats');
+    navigate(next && isPlayable(next) ? `/play/${next.id}` : done ? '/congrats' : '/');
   };
 
   const continuePlaying = () => {
     const next = firstUnfinished(games, save);
     if (next) play(next.id);
-    else navigate('/congrats');
+    else navigate(done ? '/congrats' : '/');
   };
 
-  const playing = (route.name === 'play' || route.name === 'free-play') && !blocked ? registry.get(route.id) : undefined;
+  const routeGame = (route.name === 'play' || route.name === 'free-play') && !blocked ? registry.get(route.id) : undefined;
+  const playing = routeGame && isPlayable(routeGame) ? routeGame : undefined;
   const free = route.name === 'free-play';
 
   return (
@@ -177,12 +200,12 @@ export function App() {
         <main className="screen screen-play" key={`${route.name}-${playing.id}`}>
           <PlayScreen
             game={playing}
-            assist={!free && getLevel(save, playing.id).assist}
+            assists={free ? [] : getLevel(save, playing.id).assists}
             options={free ? { mode: 'free', ...freeLimits } : { mode: 'challenge', timeLimit: true, attemptLimit: true }}
             env={env}
             audio={audio}
             onResult={handleResult}
-            onEnableAssist={() => setSave((s) => setAssist(s, playing.id, true))}
+            onEnableAssist={() => enableAssist(playing.id)}
             onContinue={() => (free ? navigate('/free') : continueFrom(playing.id))}
             onMenu={() => navigate('/')}
           />
@@ -196,13 +219,13 @@ export function App() {
             <nav className="topbar-actions" aria-label={t.nav.menu}>
               <button
                 className="btn btn-icon"
-                onClick={() => updateSettings({ muted: !save.settings.muted })}
-                aria-label={save.settings.muted ? t.nav.soundOff : t.nav.soundOn}
-                aria-pressed={!save.settings.muted}
-                title={save.settings.muted ? t.nav.soundOff : t.nav.soundOn}
+                onClick={() => updateSettings({ silent: !save.settings.silent })}
+                aria-label={save.settings.silent ? t.nav.soundOff : t.nav.soundOn}
+                aria-pressed={!save.settings.silent}
+                title={save.settings.silent ? t.nav.soundOff : t.nav.soundOn}
                 data-testid="sound-toggle"
               >
-                <Icon name={save.settings.muted ? 'soundOff' : 'soundOn'} />
+                <Icon name={save.settings.silent ? 'soundOff' : 'soundOn'} />
               </button>
               <button className="btn btn-icon" onClick={() => setDialog('help')} aria-label={t.nav.help} title={t.nav.help}>
                 <Icon name="help" />
@@ -227,7 +250,7 @@ export function App() {
           {route.name === 'congrats' && !blocked ? (
             <main className="screen" key="congrats">
               <CongratsScreen
-                games={games}
+                games={games.filter(isPlayable)}
                 save={save}
                 audio={audio}
                 onReplay={() => play(games[0]!.id)}
@@ -238,7 +261,7 @@ export function App() {
           ) : route.name === 'free' && !blocked ? (
             <main className="screen" key="free">
               <FreeModeScreen
-                games={games}
+                games={freeGames}
                 save={save}
                 limits={freeLimits}
                 onLimitsChange={setFreeLimits}

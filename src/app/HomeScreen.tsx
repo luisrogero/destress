@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react';
-import type { GameDefinition } from '../games/contract';
+import { isPlayable, type GameDefinition } from '../games/contract';
 import { t } from '../i18n/es';
 import { ACHIEVEMENT_IDS } from '../progress/achievements';
 import { completedCount, getLevel, levelStatus, type LevelStatus } from '../progress/progression';
@@ -10,7 +10,7 @@ type Props = {
   games: GameDefinition[];
   save: SaveData;
   canContinue: boolean;
-  /** The three levels are completed: free mode and the congratulations open. */
+  /** The challenge is finished (or was in 1.0): free mode and the congratulations open. */
   allDone: boolean;
   onStart(): void;
   onContinue(): void;
@@ -74,6 +74,28 @@ export function HomeScreen({ games, save, canContinue, allDone, onStart, onConti
           {games.map((game, index) => {
             const status = levelStatus(games, save, game.id);
             const level = getLevel(save, game.id);
+            if (!isPlayable(game)) {
+              // Not built yet: no data to show and nothing to play.
+              return (
+                <li
+                  key={game.id}
+                  className="card card-locked"
+                  style={{ '--game': game.color } as CSSProperties}
+                  data-testid={`card-${game.id}`}
+                >
+                  <div className="card-art" aria-hidden="true">
+                    <span>{index + 1}</span>
+                  </div>
+                  <div className="card-body">
+                    <p className="card-level">{t.home.level(index + 1)}</p>
+                    <h3 className="card-title">{game.title}</h3>
+                    <p className="status status-locked" data-testid={`status-${game.id}`}>
+                      <Icon name="lock" /> {t.home.comingSoon}
+                    </p>
+                  </div>
+                </li>
+              );
+            }
             return (
               <li
                 key={game.id}

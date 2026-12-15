@@ -5,14 +5,20 @@
  * `import.meta.env.VITE_TEST_MODE`, so production builds drop it entirely.
  */
 import { engineStats } from '../engine/engineStats';
-import type { GameInstance, GameResult, GameStartOptions } from '../games/contract';
+import type { GameEnvironment, GameInstance, GameResult, GameStartOptions } from '../games/contract';
 
 let activeGame: GameInstance | null = null;
 let activeOptions: GameStartOptions | null = null;
+let activeEnv: GameEnvironment | null = null;
 
-export function setTestGame(instance: GameInstance | null, options: GameStartOptions | null = null) {
+export function setTestGame(
+  instance: GameInstance | null,
+  options: GameStartOptions | null = null,
+  env: GameEnvironment | null = null,
+) {
   activeGame = instance;
   activeOptions = options;
+  activeEnv = env;
 }
 
 export type TestHook = {
@@ -22,6 +28,8 @@ export type TestHook = {
   engines(): number;
   /** Start options the active game received. */
   options(): GameStartOptions | null;
+  /** Environment the active game received. */
+  env(): GameEnvironment | null;
 };
 
 declare global {
@@ -47,5 +55,6 @@ export function installTestHook() {
     },
     engines: () => engineStats.live,
     options: () => activeOptions,
+    env: () => activeEnv,
   };
 }

@@ -64,13 +64,14 @@ describe('achievements', () => {
     expect(state.unlocked).toEqual(['bugSpecialist', 'printerDestroyer']);
   });
 
-  it('stressEliminated on completing the three levels; champion with three stars in all', () => {
-    let state = play(createInitialSave(), 'siege', result({}, 3));
-    state = play(state.save, 'office', result({}, 3));
+  it('stressEliminated on completing every registered level; champion with three stars in all', () => {
+    const [last, ...others] = [...games].reverse();
+    let state = { save: createInitialSave(), unlocked: [] as AchievementId[] };
+    for (const game of others) state = play(state.save, game.id, result({}, 3));
     expect(state.unlocked).not.toContain('stressEliminated');
-    state = play(state.save, 'chain', result({}, 2));
+    state = play(state.save, last!.id, result({}, 2));
     expect(state.unlocked).toEqual(['stressEliminated']);
-    state = play(state.save, 'chain', result({}, 3));
+    state = play(state.save, last!.id, result({}, 3));
     expect(state.unlocked).toEqual(['champion']);
   });
 

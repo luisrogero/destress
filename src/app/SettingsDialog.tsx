@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { CONFIG } from '../config';
+import type { GraphicsQuality } from '../games/contract';
 import { t } from '../i18n/es';
 import type { Settings } from '../progress/save';
 import { Icon, Modal } from './ui';
@@ -14,6 +16,7 @@ type Props = {
 const MOTION_VALUES = { system: null, on: true, off: false } as const;
 type MotionKey = keyof typeof MOTION_VALUES;
 const motionKey = (v: boolean | null): MotionKey => (v === null ? 'system' : v ? 'on' : 'off');
+const QUALITIES: GraphicsQuality[] = ['low', 'medium', 'high'];
 
 function useFullscreen() {
   const [active, setActive] = useState(() => document.fullscreenElement !== null);
@@ -44,7 +47,7 @@ export function SettingsDialog({ open, settings, onChange, onResetProgress, onCl
         <fieldset className="field-group">
           <legend>{t.settings.sound}</legend>
           <label className="switch">
-            <input type="checkbox" checked={settings.muted} onChange={(e) => onChange({ muted: e.target.checked })} />
+            <input type="checkbox" checked={settings.silent} onChange={(e) => onChange({ silent: e.target.checked })} />
             <span>{t.settings.muted}</span>
           </label>
           <label className="range">
@@ -54,13 +57,17 @@ export function SettingsDialog({ open, settings, onChange, onResetProgress, onCl
               min={0}
               max={100}
               step={5}
-              value={Math.round(settings.volume * 100)}
-              onChange={(e) => onChange({ volume: Number(e.target.value) / 100 })}
+              value={Math.round(settings.masterVolume * 100)}
+              onChange={(e) => onChange({ masterVolume: Number(e.target.value) / 100 })}
             />
-            <output>{Math.round(settings.volume * 100)}%</output>
+            <output>{Math.round(settings.masterVolume * 100)}%</output>
           </label>
           <label className="switch">
-            <input type="checkbox" checked={settings.music} onChange={(e) => onChange({ music: e.target.checked })} />
+            <input
+              type="checkbox"
+              checked={settings.musicVolume > 0}
+              onChange={(e) => onChange({ musicVolume: e.target.checked ? CONFIG.audio.musicOnVolume : 0 })}
+            />
             <span>{t.settings.music}</span>
           </label>
         </fieldset>
@@ -90,14 +97,27 @@ export function SettingsDialog({ open, settings, onChange, onResetProgress, onCl
           </label>
         </fieldset>
 
-        {fullscreen.supported && (
-          <fieldset className="field-group">
-            <legend>{t.settings.display}</legend>
+        <fieldset className="field-group">
+          <legend>{t.settings.display}</legend>
+          <label className="select">
+            <span>{t.settings.graphicsQuality}</span>
+            <select
+              value={settings.graphicsQuality}
+              onChange={(e) => onChange({ graphicsQuality: e.target.value as GraphicsQuality })}
+            >
+              {QUALITIES.map((q) => (
+                <option key={q} value={q}>
+                  {t.settings.graphicsQualityOptions[q]}
+                </option>
+              ))}
+            </select>
+          </label>
+          {fullscreen.supported && (
             <button className="btn btn-secondary" onClick={fullscreen.toggle}>
               <Icon name="fullscreen" /> {fullscreen.active ? t.settings.exitFullscreen : t.settings.fullscreen}
             </button>
-          </fieldset>
-        )}
+          )}
+        </fieldset>
 
         <fieldset className="field-group">
           <legend>{t.settings.progress}</legend>

@@ -41,6 +41,7 @@ export const t = {
       available: 'Disponible',
       completed: 'Completado',
     },
+    comingSoon: 'Próximamente',
   },
   nav: {
     help: 'Instrucciones',
@@ -70,6 +71,8 @@ export const t = {
     reducedMotion: 'Movimiento reducido',
     reducedMotionOptions: { system: 'Según el sistema', on: 'Activado', off: 'Desactivado' },
     screenShake: 'Sacudida de pantalla',
+    graphicsQuality: 'Calidad gráfica',
+    graphicsQualityOptions: { low: 'Baja', medium: 'Media', high: 'Alta' },
     display: 'Pantalla',
     fullscreen: 'Pantalla completa',
     exitFullscreen: 'Salir de pantalla completa',
@@ -187,6 +190,14 @@ export const t = {
       return m > 0 ? `${m} min ${s % 60} s` : `${s} s`;
     },
   },
+  categories: {
+    destruction: 'Destrucción',
+    relaxation: 'Relajación',
+    precision: 'Precisión',
+    logic: 'Lógica',
+    physics: 'Físicas',
+    skill: 'Habilidad',
+  },
   games: {
     siege: {
       title: 'Asedio medieval',
@@ -215,7 +226,14 @@ export const t = {
         { icon: 'star', text: 'Menos acciones, más estrellas.' },
       ],
     },
+    // Not built yet: only their names, shown as «Próximamente».
+    pressure: { title: 'Presión extrema' },
+    cleaning: { title: 'Limpieza extrema' },
+    demolition: { title: 'Demolición extrema' },
+    zen: { title: 'Tiro zen' },
+    blackhole: { title: 'Agujero negro' },
   },
 } as const;
 
-export type InstructionIcon = (typeof t.games)[keyof typeof t.games]['instructions'][number]['icon'];
+type GameTexts = (typeof t.games)[keyof typeof t.games];
+export type InstructionIcon = Extract<GameTexts, { instructions: unknown }>['instructions'][number]['icon'];

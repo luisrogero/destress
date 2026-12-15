@@ -85,6 +85,11 @@ export const test = base.extend<{ consoleErrors: string[] }>({
       });
       page.on('pageerror', (err) => errors.push(err.message));
       await page.addInitScript(installProbe);
+      // THROTTLE=4 slows the page's CPU 4× (Chromium only), to check games on a slow device.
+      if (process.env.THROTTLE) {
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.THROTTLE) });
+      }
       await use(errors);
       expect(errors, 'unexpected console errors').toEqual([]);
     },

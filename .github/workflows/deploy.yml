@@ -1,19 +1,21 @@
 # Builds, tests and publishes DeStress on GitHub Pages on every change to main.
 # If the type check, a test or the build fails, nothing is published.
+# Pull requests to main run the same checks on the real runner, without publishing.
 name: Publicar en GitHub Pages
 
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  # Pull requests check in their own group, so they never queue behind a publish.
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.ref) || 'pages' }}
   cancel-in-progress: false
 
 jobs:
@@ -40,12 +42,17 @@ jobs:
           retention-days: 7
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
         with:
           path: dist
 
   deploy:
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

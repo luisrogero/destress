@@ -7,6 +7,14 @@ const DRAG_MAX = SIEGE.aim.dragMax;
 
 const siege = (page: Page) => page.locator('.siege');
 
+/**
+ * Longest a shot may take to come to rest in real time: the game's own limit
+ * of simulated time, plus a margin for slow motion after big hits (each one
+ * adds about half a second) and for a slow CI runner.
+ */
+const FLIGHT_MARGIN_MS = 6_000;
+export const FLIGHT_TIMEOUT_MS = SIEGE.physics.maxSettleMs + FLIGHT_MARGIN_MS;
+
 /** A real input device: the mouse, or a finger on a touch screen. */
 export type Pointer = {
   /** Smallest coordinate step the device delivers (mouse events land on whole pixels). */
@@ -115,6 +123,6 @@ export async function keyboardShot(page: Page, shot: Shot) {
 export async function playSolution(page: Page, shoot: typeof dragShot = dragShot) {
   for (const shot of CASTLE_1.solution) {
     await shoot(page, shot);
-    await expect(siege(page)).not.toHaveAttribute('data-phase', 'flying', { timeout: 15_000 });
+    await expect(siege(page)).not.toHaveAttribute('data-phase', 'flying', { timeout: FLIGHT_TIMEOUT_MS });
   }
 }

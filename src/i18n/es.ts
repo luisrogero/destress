@@ -216,12 +216,6 @@ export const t = {
       ],
     },
   },
-  placeholder: {
-    notice: 'Versión provisional del nivel. Tocá la escena para jugar con la física.',
-    win: 'Ganar',
-    lose: 'Perder',
-    hint: 'Probá con otro ángulo: a veces el caos necesita puntería.',
-  },
 } as const;
 
 export type InstructionIcon = (typeof t.games)[keyof typeof t.games]['instructions'][number]['icon'];

@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { CASTLE_1, type Shot } from '../src/games/siege/castle';
 import { PROJECTILES, SIEGE } from '../src/games/siege/config';
 
@@ -7,10 +7,45 @@ const DRAG_MAX = SIEGE.aim.dragMax;
 
 const siege = (page: Page) => page.locator('.siege');
 
-/** Aims by pulling back from the catapult with a real mouse drag, then releases. */
-export async function dragShot(page: Page, shot: Shot) {
+/** A real input device: the mouse, or a finger on a touch screen. */
+export type Pointer = {
+  /** Smallest coordinate step the device delivers (mouse events land on whole pixels). */
+  step: number;
+  tap(target: Locator): Promise<void>;
+  down(x: number, y: number): Promise<void>;
+  move(x: number, y: number): Promise<void>;
+  up(): Promise<void>;
+};
+
+export const mousePointer = (page: Page): Pointer => ({
+  step: 1,
+  tap: (target) => target.click(),
+  down: async (x, y) => {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+  },
+  move: (x, y) => page.mouse.move(x, y),
+  up: () => page.mouse.up(),
+});
+
+/** Real touch events (touchstart/move/end) through the browser's input pipeline. */
+export async function touchPointer(page: Page): Promise<Pointer> {
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: { x: number; y: number }[]) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points }).then(() => {});
+  return {
+    step: 0.25,
+    tap: (target) => target.tap(),
+    down: (x, y) => touch('touchStart', [{ x, y }]),
+    move: (x, y) => touch('touchMove', [{ x, y }]),
+    up: () => touch('touchEnd', []),
+  };
+}
+
+/** Aims by pulling back from the catapult with a real drag (mouse by default), then releases. */
+export async function dragShot(page: Page, shot: Shot, pointer: Pointer = mousePointer(page)) {
   await expect(siege(page)).toHaveAttribute('data-phase', 'aiming');
-  await page.getByRole('button', { name: new RegExp(`^${PROJECTILES.indexOf(shot.projectile) + 1} `) }).click();
+  await pointer.tap(page.getByRole('button', { name: new RegExp(`^${PROJECTILES.indexOf(shot.projectile) + 1} `) }));
   const box = (await page.locator('[data-testid="stage"] canvas').boundingBox())!;
   const scale = box.width / SIEGE.world.width;
   const toPage = (x: number, y: number) => ({ x: box.x + x * scale, y: box.y + y * scale });
@@ -20,7 +55,7 @@ export async function dragShot(page: Page, shot: Shot) {
     LAUNCH_POINT.x - Math.cos(a) * shot.power * DRAG_MAX,
     LAUNCH_POINT.y + Math.sin(a) * shot.power * DRAG_MAX,
   );
-  // Mouse events land on whole pixels: pick the nearest pixel that maps to exactly this aim.
+  // Pick the nearest point the device can deliver that maps to exactly this aim.
   const aimAt = (px: number, py: number) => {
     const dx = (px - box.x) / scale - LAUNCH_POINT.x;
     const dy = (py - box.y) / scale - LAUNCH_POINT.y;
@@ -32,10 +67,11 @@ export async function dragShot(page: Page, shot: Shot) {
   // Try nearby pixels, predicted matches first, until the HUD shows exactly this aim.
   const wanted = { angle: `${shot.angleDeg}°`, power: `${Math.round(shot.power * 100)} %` };
   const candidates: { x: number; y: number; rank: number }[] = [];
-  for (let ox = -6; ox <= 6; ox++) {
-    for (let oy = -6; oy <= 6; oy++) {
-      const x = Math.round(ideal.x) + ox;
-      const y = Math.round(ideal.y) + oy;
+  const snap = (v: number) => Math.round(v / pointer.step) * pointer.step;
+  for (let ox = -6; ox <= 6; ox += pointer.step) {
+    for (let oy = -6; oy <= 6; oy += pointer.step) {
+      const x = snap(ideal.x) + ox;
+      const y = snap(ideal.y) + oy;
       const got = aimAt(x, y);
       const hit = got.angle === shot.angleDeg && `${got.power} %` === wanted.power;
       candidates.push({ x, y, rank: Math.hypot(x - ideal.x, y - ideal.y) + (hit ? 0 : 100) });
@@ -45,17 +81,18 @@ export async function dragShot(page: Page, shot: Shot) {
   const hud = page.getByTestId('siege-hud');
   const shown = async () =>
     `${await hud.locator('[data-hud="angle"]').textContent()}|${await hud.locator('[data-hud="power"]').textContent()}`;
-  await page.mouse.move(from.x, from.y);
-  await page.mouse.down();
-  await page.mouse.move(candidates[0]!.x, candidates[0]!.y, { steps: 8 });
+  await pointer.down(from.x, from.y);
+  for (let i = 1; i <= 8; i++) {
+    await pointer.move(from.x + ((candidates[0]!.x - from.x) * i) / 8, from.y + ((candidates[0]!.y - from.y) * i) / 8);
+  }
   for (const c of candidates) {
-    await page.mouse.move(c.x, c.y);
+    await pointer.move(c.x, c.y);
     await page.evaluate(() => new Promise(requestAnimationFrame));
     if ((await shown()) === `${wanted.angle}|${wanted.power}`) break;
   }
   await expect(hud.locator('[data-hud="angle"]')).toHaveText(wanted.angle);
   await expect(hud.locator('[data-hud="power"]')).toHaveText(wanted.power);
-  await page.mouse.up();
+  await pointer.up();
 }
 
 /** Aims with the arrow keys from the current aim and fires with Space. */

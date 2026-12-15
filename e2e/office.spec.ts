@@ -42,5 +42,10 @@ test.describe('Oficina en crisis', () => {
     await expect(result).toBeVisible({ timeout: MATCH_TIMEOUT - 30_000 });
     await expect(result.getByText('Los combos valen más que la velocidad')).toBeVisible();
     expect((await readSave(page)).levels.office).toMatchObject({ completed: false, consecutiveDefeats: 1 });
+    // Retrying starts a fresh match at once, with objects to hit.
+    await result.getByRole('button', { name: 'Reintentar' }).click();
+    await expect(result).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Pausar', exact: true })).toBeEnabled();
+    await expect.poll(() => page.evaluate(() => window.__officeTest?.targets().length ?? 0)).toBeGreaterThan(0);
   });
 });

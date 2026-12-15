@@ -93,7 +93,7 @@ export function CongratsScreen({ games, save, audio, onReplay, onFree, onHome }:
         {games.map((game, i) => (
           <li key={game.id} style={{ '--game': game.color } as CSSProperties}>
             <strong>{game.title}</strong>
-            <span className="stars-inline" aria-label={t.play.stars(levels[i]!.bestStars)}>
+            <span className="stars-inline" role="img" aria-label={t.play.stars(levels[i]!.bestStars)}>
               {[1, 2, 3].map((n) => (
                 <Icon key={n} name="star" filled={n <= levels[i]!.bestStars} />
               ))}

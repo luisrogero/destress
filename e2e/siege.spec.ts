@@ -35,6 +35,11 @@ test.describe('Asedio medieval', () => {
     await expect(result).toBeVisible({ timeout: 15_000 });
     await expect(result.locator('.hint')).toBeVisible();
     expect((await readSave(page)).levels.siege).toMatchObject({ completed: false });
+    // Retrying starts a fresh match at once.
+    await result.getByRole('button', { name: 'Reintentar' }).click();
+    await expect(result).toBeHidden();
+    await expect(siege).toHaveAttribute('data-phase', 'aiming');
+    await expect(page.locator('[data-hud="shots"]')).toHaveText(`${SIEGE.rules.shots} / ${SIEGE.rules.shots}`);
   });
 
   test('a whole match can be won with the keyboard only', async ({ page }) => {

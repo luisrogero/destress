@@ -683,32 +683,6 @@ p {
   font: 600 0.8rem var(--font-body);
 }
 
-/* Provisional game */
-.placeholder-game {
-  display: flex;
-  flex-direction: column;
-}
-
-.placeholder-stage {
-  aspect-ratio: 16 / 9;
-  width: 100%;
-}
-
-.placeholder-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  padding: 12px;
-  border-top: 1px solid rgb(255 255 255 / 8%);
-}
-
-.placeholder-bar p {
-  flex: 1 1 220px;
-  color: var(--text-muted);
-  font-size: 0.9rem;
-}
-
 /* ---------- Results ---------- */
 
 .result {

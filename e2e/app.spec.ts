@@ -1,28 +1,45 @@
 import type { Page } from '@playwright/test';
 import { gzipSync } from 'node:zlib';
-import { expect, finishWith, readSave, startLevel, test } from './fixtures';
+import { expect, finishWith, readSave, seedSave, startLevel, test, V1_FINISHED } from './fixtures';
 import { t } from '../src/i18n/es';
 import { keyboardShot, playSolution } from './siege-helpers';
 
 test.describe('home', () => {
   test('first visit shows the full home and only level 1 is available', async ({ page }) => {
     const scripts: string[] = [];
+    const media: string[] = [];
     page.on('request', (r) => {
       if (r.resourceType() === 'script') scripts.push(r.url());
+      if (r.resourceType() === 'media' || /\.(mp3|m4a|wav|ogg)(\?|$)/.test(r.url())) media.push(r.url());
     });
     await page.goto('./');
 
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('DeStress');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('DeStress 2.0');
     await expect(page.getByText('Menos estrés. Más diversión.')).toBeVisible();
     await expect(page.getByText(t.app.description)).toBeVisible();
     const phrase = (await page.getByTestId('phrase').textContent())!.replace(/[“”]/g, '');
     expect(t.phrases).toContain(phrase);
     await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
-    await expect(page.getByText('0 de 3 niveles completados')).toBeVisible();
+    await expect(page.getByText('0 de 8 niveles completados')).toBeVisible();
     await expect(page.getByTestId('sound-toggle')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Instrucciones' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Comenzar desafío' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Continuar jugando' })).toHaveCount(0);
+
+    // Eight cards in the order of the challenge, each with its picture and category.
+    const ids = ['siege', 'office', 'chain', 'pressure', 'cleaning', 'demolition', 'zen', 'blackhole'];
+    const cards = page.locator('[data-testid^="card-"]');
+    expect(await cards.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))).toEqual(ids.map((id) => `card-${id}`));
+    for (const id of ids) {
+      await expect(page.getByTestId(`card-${id}`).locator('.card-art svg, .card-art img')).toBeVisible();
+      await expect(page.getByTestId(`category-${id}`)).not.toBeEmpty();
+    }
+    // Playable games also tell duration and difficulty.
+    await expect(page.getByTestId('category-siege')).toContainText('Categoría: Destrucción');
+    await expect(page.getByTestId('duration-siege')).toContainText('≈ 3 min');
+    await expect(page.getByTestId('difficulty-siege')).toContainText('Dificultad: Media');
+    await expect(page.getByTestId('duration-office')).toBeVisible();
+    await expect(page.getByTestId('difficulty-chain')).toBeVisible();
 
     await expect(page.getByTestId('status-siege')).toHaveText('Disponible');
     await expect(page.getByTestId('status-office')).toHaveText('Bloqueado');
@@ -31,8 +48,27 @@ test.describe('home', () => {
     await expect(page.getByTestId('status-office').locator('svg')).toHaveCount(1);
     await expect(page.getByRole('button', { name: 'Jugar: Oficina en crisis' })).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Jugar: Asedio medieval' })).toBeEnabled();
+    // The five games not built yet are listed as «Próximamente», with nothing to play.
+    for (const [id, title] of [
+      ['pressure', 'Presión extrema'],
+      ['cleaning', 'Limpieza extrema'],
+      ['demolition', 'Demolición extrema'],
+      ['zen', 'Tiro zen'],
+      ['blackhole', 'Agujero negro'],
+    ] as const) {
+      await expect(page.getByTestId(`card-${id}`)).toContainText(title);
+      await expect(page.getByTestId(`status-${id}`)).toHaveText('Próximamente');
+      await expect(page.getByTestId(`card-${id}`).getByRole('button')).toHaveCount(0);
+      // Nothing invented: no estimated duration or difficulty, no stars, no record.
+      await expect(page.getByTestId(`duration-${id}`)).toHaveCount(0);
+      await expect(page.getByTestId(`difficulty-${id}`)).toHaveCount(0);
+      await expect(page.getByTestId(`card-${id}`)).not.toContainText('Récord');
+      await expect(page.getByTestId(`card-${id}`).locator('.stars-inline')).toHaveCount(0);
+    }
 
-    // The game engine is not part of the initial load.
+    // No game, engine or recorded sound is part of the initial load.
+    await page.waitForLoadState('networkidle');
+    expect(media).toEqual([]);
     expect(scripts).toHaveLength(1);
     expect(scripts[0]).toMatch(/\/assets\/index-[\w-]+\.js$/);
     // Load budget: under 200 KB of gzipped JavaScript.
@@ -86,7 +122,7 @@ test.describe('playing', () => {
     await expect(page.getByTestId('status-siege')).toHaveText('Completado');
     await expect(page.getByTestId('status-office')).toHaveText('Disponible');
     await expect(page.getByTestId('card-siege')).toContainText('Récord: 2.345');
-    await expect(page.getByText('1 de 3 niveles completados')).toBeVisible();
+    await expect(page.getByText('1 de 8 niveles completados')).toBeVisible();
     const save = await readSave(page);
     expect(save.levels.siege).toMatchObject({ completed: true, bestScore: 2345, bestStars: 3, attempts: 1 });
   });
@@ -103,28 +139,64 @@ test.describe('playing', () => {
     expect((await readSave(page)).levels.siege).toMatchObject({ bestScore: 3000, attempts: 2 });
   });
 
-  test('defeat → hint and instant retry; assist offered after three defeats', async ({ page }) => {
+  test('defeat → hint and instant retry; after three defeats a discreet assist offer, its record kept apart', async ({ page }) => {
     await page.goto('./#/play/siege');
     await startLevel(page);
-    for (let i = 1; i <= 3; i++) {
+    const offer = page.getByTestId('assist-offer');
+    const loseAndRetry = async (expectOffer: boolean) => {
       await finishWith(page, 'lose', { hint: 'Apuntá más alto.' });
       const result = page.getByTestId('result-lose');
       await expect(result).toBeVisible();
       expect(t.play.loseMessages).toContain(await result.getByRole('heading').textContent());
       await expect(result.getByText('Apuntá más alto.')).toBeVisible();
-      await expect(result.getByRole('button', { name: 'Activar ayuda' })).toHaveCount(i < 3 ? 0 : 1);
-      if (i < 3) {
-        await result.getByRole('button', { name: 'Reintentar' }).click();
-        await expect(result).toBeHidden();
-      }
-    }
-    await page.getByRole('button', { name: 'Activar ayuda' }).click();
+      // The offer is never inside the defeat dialog.
+      await expect(result.getByRole('button', { name: 'Activar ayuda' })).toHaveCount(0);
+      await result.getByRole('button', { name: 'Reintentar' }).click();
+      await expect(result).toBeHidden();
+      await expect(offer).toHaveCount(expectOffer ? 1 : 0);
+    };
+    await loseAndRetry(false);
+    await loseAndRetry(false);
+    await loseAndRetry(true);
+
+    // It says what changes and that the record goes apart; the match runs meanwhile.
+    await expect(offer).toContainText(t.assists.extraShot!);
+    await expect(offer).toContainText(t.play.assistApart);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Pausar', exact: true })).toBeEnabled();
+
+    // Declining changes nothing.
+    await offer.getByRole('button', { name: 'No, gracias' }).click();
+    await expect(offer).toHaveCount(0);
+    await expect(page.getByText('Ayuda activada')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Pausar', exact: true })).toBeEnabled();
+    expect(await page.evaluate(() => window.__destressTest!.options())).toMatchObject({ assist: false, assists: [] });
+    expect((await readSave(page)).levels.siege).toMatchObject({ assists: [], completed: false });
+
+    // Another defeat offers it again; accepting restarts the match with it.
+    await loseAndRetry(true);
+    await offer.getByRole('button', { name: 'Activar ayuda' }).click();
+    await expect(offer).toHaveCount(0);
     await expect(page.getByText('Ayuda activada')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Pausar', exact: true })).toBeEnabled();
     await expect(page.locator('[data-testid="stage"] canvas')).toHaveCount(1);
-    expect((await readSave(page)).levels.siege).toMatchObject({ consecutiveDefeats: 3, assist: true, completed: false });
+    expect((await readSave(page)).levels.siege).toMatchObject({ consecutiveDefeats: 4, assists: ['extraShot'], completed: false });
+    // The game receives its assist as in 1.0.
+    expect(await page.evaluate(() => window.__destressTest!.options())).toMatchObject({ assist: true, assists: ['extraShot'] });
+
+    // A win with it is a record apart, on the card and in the statistics.
+    await finishWith(page, 'win', { score: 4321, stars: 2 });
+    await expect(page.getByTestId('result-win')).toBeVisible();
+    expect((await readSave(page)).levels.siege).toMatchObject({ bestScore: 0, assistedBestScore: 4321, completed: true });
+    await page.getByRole('button', { name: 'Repetir' }).click();
+    await page.getByRole('button', { name: 'Volver al menú' }).click();
+    await expect(page.getByTestId('assisted-best-siege')).toHaveText('Récord con ayuda: 4.321');
+    await page.getByRole('button', { name: 'Ver estadísticas' }).click();
+    await expect(page.getByTestId('stats-assisted-siege')).toHaveText('4.321');
+    await expect(page.getByTestId('stats-best-siege')).toHaveText('—');
   });
 
-  test('completing the third level leads to the congratulations screen', async ({ page }) => {
+  test('completing the three playable levels returns home: level 4 is next but «Próximamente»', async ({ page }) => {
     await page.goto('./');
     await page.getByRole('button', { name: 'Comenzar desafío' }).click();
     for (const title of ['Asedio medieval', 'Oficina en crisis', 'Reacción en cadena']) {
@@ -133,7 +205,22 @@ test.describe('playing', () => {
       await finishWith(page, 'win');
       await page.getByTestId('result-win').getByRole('button', { name: 'Continuar' }).click();
     }
-    await expect(page.getByRole('heading', { name: t.congrats.title })).toBeVisible();
+    await expect(page).toHaveURL(/#\/$/);
+    await expect(page.getByText('3 de 8 niveles completados')).toBeVisible();
+    await expect(page.getByTestId('status-pressure')).toHaveText('Próximamente');
+    await expect(page.getByTestId('free-mode-entry').getByRole('button', { name: 'Modo libre' })).toBeDisabled();
+    // Nothing left to continue with, and the 1.0 congratulations are no longer on the way.
+    await expect(page.getByRole('button', { name: 'Continuar jugando' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Ver felicitaciones' })).toHaveCount(0);
+    for (const path of ['play/pressure', 'free']) {
+      await page.goto(`./#/${path}`);
+      await expect(page.getByTestId('stage')).toHaveCount(0);
+      expect(new URL(page.url()).hash).toBe('#/');
+    }
+    // …but they stay reachable by their address for whoever completed the three original games.
+    await page.goto('./#/congrats');
+    await expect(page.getByRole('heading', { name: '¡Felicitaciones! ¡Sos un campeón de DeStress!' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Modo libre' })).toHaveCount(0);
   });
 
   test('"Continuar jugando" appears with progress and goes to the first unfinished level', async ({ page }) => {
@@ -221,6 +308,88 @@ test.describe('playing', () => {
   });
 });
 
+test.describe('quick pause, statistics and settings', () => {
+  test('«Pausa rápida» plays the game the rules pick and leaving it changes nothing', async ({ page }) => {
+    await page.goto('./');
+    const quick = page.getByTestId('quick-entry');
+    // Fresh: none of the relaxing games is built, so the only unlocked one.
+    await expect(quick).toContainText('Asedio medieval');
+    const before = await readSave(page);
+    expect(before).not.toBeNull();
+
+    // Leave from the instructions: straight home, no confirmation.
+    await quick.getByRole('button', { name: 'Pausa rápida' }).click();
+    await expect(page).toHaveURL(/#\/quick$/);
+    await expect(page.getByRole('heading', { name: 'Asedio medieval', level: 2 })).toBeVisible();
+    await page.getByRole('dialog').getByRole('button', { name: 'Volver al menú' }).click();
+    await expect(page).toHaveURL(/#\/$/);
+    expect(await readSave(page)).toEqual(before);
+
+    // Lose, retry and leave mid-match.
+    await quick.getByRole('button', { name: 'Pausa rápida' }).click();
+    await startLevel(page);
+    await expect(page.getByText(t.quick.badge, { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => window.__destressTest!.options())).toMatchObject({ mode: 'quick', assists: [] });
+    for (let i = 0; i < 3; i++) {
+      await finishWith(page, 'lose');
+      await page.getByTestId('result-lose').getByRole('button', { name: 'Reintentar' }).click();
+    }
+    await expect(page.getByTestId('assist-offer')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Volver al menú' }).click();
+    await expect(page).toHaveURL(/#\/$/);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(await readSave(page)).toEqual(before);
+
+    // Even a win leaves the challenge untouched, and continuing goes home.
+    await quick.getByRole('button', { name: 'Pausa rápida' }).click();
+    await startLevel(page);
+    await finishWith(page, 'win', { score: 5000, stars: 3 });
+    await expect(page.getByText('¡Nuevo récord!')).toHaveCount(0);
+    await page.getByTestId('result-win').getByRole('button', { name: 'Continuar' }).click();
+    await expect(page).toHaveURL(/#\/$/);
+    expect(await readSave(page)).toEqual(before);
+    await expect(page.getByTestId('status-siege')).toHaveText('Disponible');
+  });
+
+  test('with the 1.0 games completed, «Pausa rápida» picks the shortest unlocked one', async ({ page }) => {
+    await seedSave(page, V1_FINISHED);
+    await expect(page.getByTestId('quick-entry')).toContainText('Oficina en crisis');
+    await page.getByTestId('quick-entry').getByRole('button', { name: 'Pausa rápida' }).click();
+    await expect(page.getByRole('heading', { name: 'Oficina en crisis', level: 2 })).toBeVisible();
+  });
+
+  test('settings and statistics open from the home and from the top bar', async ({ page }) => {
+    await page.goto('./');
+    const settings = page.getByRole('dialog', { name: 'Ajustes' });
+    for (const opener of [page.getByRole('button', { name: 'Configuración' }), page.getByRole('button', { name: 'Ajustes' })]) {
+      await opener.click();
+      await expect(settings).toBeVisible();
+      await settings.getByRole('button', { name: 'Cerrar' }).click();
+      await expect(settings).toBeHidden();
+    }
+    for (const opener of ['Ver estadísticas', 'Estadísticas']) {
+      await page.getByRole('button', { name: opener, exact: true }).click();
+      await expect(page).toHaveURL(/#\/stats$/);
+      await expect(page.getByRole('heading', { name: 'Estadísticas', level: 1 })).toBeVisible();
+      await expect(page.getByTestId('stats-siege')).toBeVisible();
+      await page.getByRole('button', { name: 'Volver al inicio' }).click();
+      await expect(page).toHaveURL(/#\/$/);
+    }
+  });
+
+  test('statistics show what the save keeps per game', async ({ page }) => {
+    await seedSave(page, V1_FINISHED);
+    await page.goto('./#/stats');
+    await expect(page.locator('li[data-testid^="stats-"]')).toHaveCount(3);
+    const siege = page.getByTestId('stats-siege');
+    await expect(siege).toContainText('3 de 3 estrellas');
+    await expect(page.getByTestId('stats-best-siege')).toHaveText('1.000');
+    await expect(page.getByTestId('stats-assisted-siege')).toHaveText('—');
+    await expect(page.getByTestId('stats-attempts-siege')).toHaveText('1');
+    await expect(siege).toContainText('20 s');
+  });
+});
+
 test.describe('sound and settings', () => {
   test('no sound before the first interaction; audio settings persist', async ({ page }) => {
     await page.goto('./');
@@ -235,6 +404,7 @@ test.describe('sound and settings', () => {
     await dialog.getByLabel('Música ambiental').check();
     await dialog.getByLabel('Movimiento reducido').selectOption('on');
     await dialog.getByLabel('Sacudida de pantalla').uncheck();
+    await dialog.getByLabel('Calidad gráfica').selectOption('high');
 
     await page.reload();
     expect(await page.evaluate(() => window.__probe.audioContexts)).toBe(0);
@@ -245,12 +415,20 @@ test.describe('sound and settings', () => {
     await expect(dialog.getByLabel('Música ambiental')).toBeChecked();
     await expect(dialog.getByLabel('Movimiento reducido')).toHaveValue('on');
     await expect(dialog.getByLabel('Sacudida de pantalla')).not.toBeChecked();
+    await expect(dialog.getByLabel('Calidad gráfica')).toHaveValue('high');
     expect(await page.evaluate(() => document.documentElement.dataset.motion)).toBe('reduced');
 
     await dialog.getByRole('button', { name: 'Cerrar' }).click();
     await page.getByRole('button', { name: 'Activar sonido' }).click();
     await expect(page.getByRole('button', { name: 'Silenciar sonido' })).toBeVisible();
-    expect((await readSave(page)).settings).toMatchObject({ muted: false, volume: 0.3, music: true });
+    const { settings } = await readSave(page);
+    expect(settings).toMatchObject({ silent: false, masterVolume: 0.3, graphicsQuality: 'high' });
+    expect(settings.musicVolume).toBeGreaterThan(0);
+
+    // The graphics quality reaches the game in its environment.
+    await page.goto('./#/play/siege');
+    await startLevel(page);
+    expect(await page.evaluate(() => window.__destressTest!.env())).toMatchObject({ graphicsQuality: 'high' });
   });
 
   test('reduced motion follows the system by default', async ({ page }) => {
@@ -306,6 +484,8 @@ test.describe('sound and settings', () => {
     await page.reload();
     await expect(page.getByTestId('status-siege')).toHaveText('Disponible');
     await expect(page.getByText(t.app.storageUnavailable)).toHaveCount(0);
+    // The unreadable text is kept untouched in the backup key.
+    expect(await page.evaluate(() => localStorage.getItem('destress:save:backup'))).toBe('{"levels": [oops');
 
     await page.evaluate(() => sessionStorage.setItem('phase', 'blocked'));
     await page.reload();
@@ -345,12 +525,18 @@ test.describe('accessibility and layout', () => {
     await expect(page.locator('[data-testid="stage"] canvas')).toBeVisible();
   });
 
-  for (const width of [360, 768, 1280]) {
-    test(`no horizontal scroll and 44px targets at ${width}px`, async ({ page }) => {
+  for (const width of [360, 768, 1440]) {
+    test(`no horizontal scroll, no cut text and 44px targets at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       const check = async () => {
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         expect(overflow).toBeLessThanOrEqual(0);
+        const cut = await page.evaluate(() =>
+          [...document.querySelectorAll<HTMLElement>('h1, h2, h3, p, li, button, dt, dd')]
+            .filter((e) => e.offsetParent && !e.closest('.visually-hidden') && e.scrollWidth > e.clientWidth + 1)
+            .map((e) => e.outerHTML.slice(0, 80)),
+        );
+        expect(cut, 'text cut or overflowing').toEqual([]);
         for (const box of await page.getByRole('button').evaluateAll((els) =>
           // Layout size: ignores the scale of the dialogs' opening animation.
           (els as HTMLElement[]).filter((e) => e.offsetParent).map((e) => ({ width: e.offsetWidth, height: e.offsetHeight })),
@@ -358,8 +544,13 @@ test.describe('accessibility and layout', () => {
           expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
         }
       };
-      await page.goto('./');
+      // With progress, so the cards show stars and records too.
+      await seedSave(page, V1_FINISHED);
+      await expect(page.getByTestId('status-siege')).toHaveText('Completado');
       await check();
+      const shot = test.info().outputPath(`home-${width}.png`);
+      await page.screenshot({ path: shot, fullPage: true });
+      await test.info().attach(`home-${width}`, { path: shot, contentType: 'image/png' });
       await page.getByRole('button', { name: 'Ajustes' }).click();
       await check();
       await page.getByRole('button', { name: 'Cerrar' }).click();
@@ -375,26 +566,21 @@ test.describe('accessibility and layout', () => {
 test.describe('achievements, congratulations and free mode', () => {
   const titles = ['Asedio medieval', 'Oficina en crisis', 'Reacción en cadena'];
 
-  async function completeChallenge(page: Page) {
-    await page.goto('./');
-    await page.getByRole('button', { name: 'Comenzar desafío' }).click();
-    for (const [i, title] of titles.entries()) {
-      await expect(page.getByRole('heading', { name: title, level: 2 })).toBeVisible();
-      await startLevel(page);
-      await finishWith(page, 'win', { score: 1000 * (i + 1), stars: 3, activeTimeMs: 20_000 });
-      await page.getByTestId('result-win').getByRole('button', { name: 'Continuar' }).click();
-    }
+  /** Whoever finished 1.0 keeps the congratulations and free mode. */
+  async function finishedIn1_0(page: Page) {
+    await seedSave(page, V1_FINISHED);
+    await page.goto('./#/congrats');
   }
 
-  test('free mode and congratulations stay locked until the three levels are completed', async ({ page }) => {
+  test('free mode and congratulations stay locked until the challenge is finished', async ({ page }) => {
     await page.goto('./');
     const entry = page.getByTestId('free-mode-entry');
     await expect(entry.getByRole('button', { name: 'Modo libre' })).toBeDisabled();
     await expect(entry.getByText(t.free.locked)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Ver felicitaciones' })).toHaveCount(0);
-    for (const path of ['free', 'free/siege', 'congrats']) {
+    for (const path of ['free', 'free/siege', 'congrats', 'play/pressure']) {
       await page.goto(`./#/${path}`);
-      await expect(page.getByText(t.free.lockedNotice)).toBeVisible();
+      await expect(page.getByText(path === 'play/pressure' ? t.app.lockedLevel : t.free.lockedNotice)).toBeVisible();
       await expect(page.getByRole('button', { name: 'Comenzar desafío' })).toBeVisible();
       await expect(page.getByTestId('stage')).toHaveCount(0);
       expect(new URL(page.url()).hash).toBe('#/');
@@ -423,8 +609,11 @@ test.describe('achievements, congratulations and free mode', () => {
     await expect(page.getByRole('button', { name: 'Comenzar desafío' })).toBeVisible();
   });
 
-  test('three levels → congratulations → free mode → choose a game → home', async ({ page }) => {
-    await completeChallenge(page);
+  test('finished 1.0 save → congratulations → free mode for the 1.0 games → choose a game → home', async ({ page }) => {
+    await finishedIn1_0(page);
+    // Migrated, with the original 1.0 text kept apart.
+    expect(await page.evaluate(() => localStorage.getItem('destress:save:backup'))).toBe(JSON.stringify(V1_FINISHED));
+    expect((await readSave(page)).version).toBe(2);
 
     // Congratulations: text, email, summary, achievements.
     await expect(page).toHaveURL(/#\/congrats$/);
@@ -451,11 +640,20 @@ test.describe('achievements, congratulations and free mode', () => {
       await expect(page.locator('.congrats-list').getByText(name)).toBeVisible();
     }
 
-    // Still reachable from home afterwards.
+    // The 2.0 home: 3 of 8, nothing «Próximamente» to continue with, free mode open, level 4 «Próximamente».
     await page.getByRole('button', { name: 'Volver al inicio' }).click();
     await expect(page).toHaveURL(/#\/$/);
-    await page.getByRole('button', { name: 'Ver felicitaciones' }).click();
-    await expect(page).toHaveURL(/#\/congrats$/);
+    await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '3');
+    await expect(page.getByText('3 de 8 niveles completados')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Continuar jugando' })).toHaveCount(0);
+    await expect(page.getByTestId('status-pressure')).toHaveText('Próximamente');
+    await expect(page.getByTestId('free-mode-entry').getByRole('button', { name: 'Modo libre' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Ver felicitaciones' })).toHaveCount(0);
+    for (const id of ['siege', 'office', 'chain']) {
+      await expect(page.getByTestId(`card-${id}`).locator('.stars-inline')).toBeVisible();
+      await expect(page.getByTestId(`card-${id}`)).toContainText('Récord:');
+    }
+    await page.goto('./#/congrats');
     await page.getByRole('button', { name: 'Volver a jugar' }).click();
     await expect(page).toHaveURL(/#\/play\/siege$/);
     await page.goto('./#/congrats');
@@ -463,6 +661,8 @@ test.describe('achievements, congratulations and free mode', () => {
     // Free mode: no limits, its own stats, challenge untouched.
     await page.getByRole('button', { name: 'Modo libre' }).click();
     await expect(page).toHaveURL(/#\/free$/);
+    await expect(page.locator('[data-testid^="free-"]')).toHaveCount(3);
+    for (const id of ['siege', 'office', 'chain']) await expect(page.getByTestId(`free-${id}`)).toBeVisible();
     const before = await readSave(page);
     await page.getByLabel('Sin límite de tiempo').check();
     await page.getByLabel('Sin límite de lanzamientos o acciones').check();
@@ -475,6 +675,7 @@ test.describe('achievements, congratulations and free mode', () => {
       timeLimit: false,
       attemptLimit: false,
       assist: false,
+      assists: [],
     });
     await finishWith(page, 'win', { score: 9999, stars: 3, activeTimeMs: 5000, stats: { maxCombo: 50 } });
     await expect(page.getByTestId('result-win')).toBeVisible();
@@ -495,6 +696,14 @@ test.describe('achievements, congratulations and free mode', () => {
     await page.getByRole('button', { name: 'Volver al inicio' }).click();
     await expect(page.getByRole('button', { name: 'Comenzar desafío' })).toBeVisible();
     await expect(page.getByTestId('free-mode-entry').getByRole('button', { name: 'Modo libre' })).toBeEnabled();
+
+    // Level 4 is available for whoever finished 1.0, but «Próximamente» cannot be opened, not even by its address.
+    await expect(page.getByTestId('status-pressure')).toHaveText('Próximamente');
+    for (const path of ['play/pressure', 'free/pressure']) {
+      await page.goto(`./#/${path}`);
+      await expect(page.getByTestId('stage')).toHaveCount(0);
+      expect(new URL(page.url()).hash).toBe('#/');
+    }
   });
 
   for (const [label, clipboardWorks, expected] of [
@@ -509,7 +718,7 @@ test.describe('achievements, congratulations and free mode', () => {
           value: { writeText: () => (works ? Promise.resolve() : Promise.reject(new Error('denied'))) },
         });
       }, clipboardWorks);
-      await completeChallenge(page);
+      await finishedIn1_0(page);
       await page.getByRole('button', { name: 'Compartir DeStress' }).click();
       await expect(page.getByText(expected)).toBeVisible();
       await expect(page.getByLabel(t.congrats.shareLinkLabel)).toHaveCount(clipboardWorks ? 0 : 1);
@@ -526,7 +735,7 @@ test.describe('achievements, congratulations and free mode', () => {
         },
       });
     });
-    await completeChallenge(page);
+    await finishedIn1_0(page);
     await page.getByRole('button', { name: 'Compartir DeStress' }).click();
     await expect
       .poll(() => page.evaluate(() => (window as unknown as { shared?: ShareData }).shared?.title))

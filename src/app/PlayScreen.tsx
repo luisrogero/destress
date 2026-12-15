@@ -1,24 +1,26 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { AudioEngine } from '../audio/AudioEngine';
-import type { GameDefinition, GameEnvironment, GameInstance, GameResult, GameStartOptions } from '../games/contract';
+import type { GameAssist, GameEnvironment, GameInstance, GameResult, GameStartOptions, PlayableGame } from '../games/contract';
 import { t } from '../i18n/es';
 import type { AchievementId } from '../progress/achievements';
 import type { MatchRecord } from '../progress/progression';
 import { setTestGame } from './testHook';
 import { Icon, Modal } from './ui';
 
-export type ResultInfo = { newRecord: boolean; offerAssist: boolean; unlocked: AchievementId[] };
+export type ResultInfo = { newRecord: boolean; assistOffer: GameAssist | undefined; unlocked: AchievementId[] };
 
 type Props = {
-  game: GameDefinition;
-  assist: boolean;
+  game: PlayableGame;
+  /** Ids of the assists on. */
+  assists: readonly string[];
   /** Mode and limits the game starts with (free mode can turn the limits off). */
-  options: Omit<GameStartOptions, 'assist'>;
+  options: Omit<GameStartOptions, 'assist' | 'assists'>;
   env: GameEnvironment;
   audio: AudioEngine;
   /** Stores the match and tells the screen what to offer next. */
   onResult(record: MatchRecord): ResultInfo;
-  onEnableAssist(): void;
+  /** Accepts the assist on offer; returns the assists now on. */
+  onEnableAssist(): readonly string[];
   onContinue(): void;
   onMenu(): void;
 };
@@ -29,9 +31,11 @@ type Outcome = ResultInfo & { result: GameResult; message: string };
 const pick = <T,>(items: readonly T[]) => items[Math.floor(Math.random() * items.length)]!;
 
 /** Common frame every game runs in: instructions, pause, restart, menu and result. */
-export function PlayScreen({ game, assist, options, env, audio, onResult, onEnableAssist, onContinue, onMenu }: Props) {
+export function PlayScreen({ game, assists, options, env, audio, onResult, onEnableAssist, onContinue, onMenu }: Props) {
   const [phase, setPhaseState] = useState<Phase>('instructions');
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  /** Assist on offer: a discreet message over the match; nothing changes until it is accepted. */
+  const [offer, setOffer] = useState<GameAssist | undefined>(undefined);
   const phaseRef = useRef<Phase>('instructions');
   const stageRef = useRef<HTMLDivElement>(null);
   const instanceRef = useRef<GameInstance | null>(null);
@@ -55,18 +59,19 @@ export function PlayScreen({ game, assist, options, env, audio, onResult, onEnab
     const info = onResult({ gameId: game.id, mode: options.mode, result });
     audio.play(result.outcome === 'win' ? 'victory' : 'defeat');
     setOutcome({ ...info, result, message: pick(t.play.loseMessages) });
+    setOffer(info.assistOffer);
     setPhase('result');
   };
   const finishRef = useRef(handleFinish);
   finishRef.current = handleFinish;
 
-  const mountGame = async (withAssist: boolean) => {
+  const mountGame = async (withAssists: readonly string[]) => {
     unmountGame();
     const id = mountId.current;
     setPhase('loading');
     const module = await modulePromise;
     if (id !== mountId.current || !stageRef.current) return;
-    const startOptions = { ...options, assist: withAssist };
+    const startOptions = { ...options, assist: withAssists.length > 0, assists: withAssists };
     const instance = await module.init({
       container: stageRef.current,
       options: startOptions,
@@ -79,7 +84,7 @@ export function PlayScreen({ game, assist, options, env, audio, onResult, onEnab
       return;
     }
     instanceRef.current = instance;
-    if (import.meta.env.VITE_TEST_MODE === 'true') setTestGame(instance, startOptions);
+    if (import.meta.env.VITE_TEST_MODE === 'true') setTestGame(instance, startOptions, env);
     instance.start();
     setPhase('playing');
   };
@@ -138,8 +143,9 @@ export function PlayScreen({ game, assist, options, env, audio, onResult, onEnab
         </button>
         <h1 className="play-title">
           {game.title}
-          {assist && <span className="badge">{t.play.assistOn}</span>}
+          {assists.length > 0 && <span className="badge">{t.play.assistOn}</span>}
           {options.mode === 'free' && <span className="badge">{t.free.badge}</span>}
+          {options.mode === 'quick' && <span className="badge">{t.quick.badge}</span>}
         </h1>
         <button
           className="btn btn-icon"
@@ -154,6 +160,31 @@ export function PlayScreen({ game, assist, options, env, audio, onResult, onEnab
           <Icon name="restart" />
         </button>
       </header>
+
+      {offer && phase !== 'result' && (
+        <aside className="assist-offer" aria-label={t.play.assistOffer} data-testid="assist-offer">
+          <p>
+            <Icon name="assist" /> <strong>{t.play.assistOffer}</strong> {t.assists[offer.id]}
+            {offer.changesConditions && <> {t.play.assistApart}</>}
+          </p>
+          <div className="assist-actions">
+            <button className="btn btn-ghost" onClick={() => setOffer(undefined)}>
+              {t.play.assistDecline}
+            </button>
+            <button
+              className="btn btn-secondary"
+              onClick={() => {
+                const on = onEnableAssist();
+                setOffer(undefined);
+                setOutcome(null);
+                void mountGame(on);
+              }}
+            >
+              <Icon name="assist" /> {t.play.assistEnable}
+            </button>
+          </div>
+        </aside>
+      )}
 
       <div className="stage" ref={stageRef} data-testid="stage">
         {phase === 'loading' && <p className="stage-loading">{t.play.loading}</p>}
@@ -176,7 +207,7 @@ export function PlayScreen({ game, assist, options, env, audio, onResult, onEnab
           <button className="btn btn-ghost" onClick={onMenu}>
             <Icon name="home" /> {t.play.menu}
           </button>
-          <button className="btn btn-primary" onClick={() => void mountGame(assist)} data-autofocus>
+          <button className="btn btn-primary" onClick={() => void mountGame(assists)} data-autofocus>
             <Icon name="play" filled /> {t.play.go}
           </button>
         </div>
@@ -239,21 +270,6 @@ export function PlayScreen({ game, assist, options, env, audio, onResult, onEnab
               </p>
             )}
             <AchievementNotice ids={outcome.unlocked} />
-            {outcome.offerAssist && (
-              <div className="assist-offer">
-                <p>{t.play.assistOffer}</p>
-                <button
-                  className="btn btn-secondary"
-                  onClick={() => {
-                    onEnableAssist();
-                    setOutcome(null);
-                    void mountGame(true);
-                  }}
-                >
-                  <Icon name="assist" /> {t.play.assistEnable}
-                </button>
-              </div>
-            )}
             <div className="modal-actions">
               <button className="btn btn-ghost" onClick={onMenu}>
                 <Icon name="home" /> {t.play.menu}

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, finishWith, startLevel, test } from './fixtures';
+import { expect, seedSave, test, V1_FINISHED } from './fixtures';
 
 /**
  * Automatic accessibility check of the menu screens (WCAG 2.1 A/AA rules of
@@ -53,21 +53,30 @@ test('menu screens pass the automatic accessibility check', async ({ page }) => 
   await check(page, 'achievements');
   await page.getByRole('button', { name: 'Volver al inicio' }).click();
 
+  await page.getByRole('button', { name: 'Ver estadísticas' }).click();
+  await check(page, 'statistics');
+  await page.getByRole('button', { name: 'Volver al inicio' }).click();
+
+  await page.getByTestId('quick-entry').getByRole('button', { name: 'Pausa rápida' }).click();
+  await expect(page.getByRole('dialog', { name: 'Antes de arrancar' })).toBeVisible();
+  await check(page, 'quick pause');
+  await page.getByRole('dialog').getByRole('button', { name: 'Volver al menú' }).click();
+
   await page.getByRole('button', { name: 'Comenzar desafío' }).click();
   await expect(page.getByRole('dialog', { name: 'Antes de arrancar' })).toBeVisible();
   await check(page, 'game instructions');
 
-  // Free mode and the congratulations open once the three levels are won.
-  for (const title of ['Asedio medieval', 'Oficina en crisis', 'Reacción en cadena']) {
-    await expect(page.getByRole('heading', { name: title, level: 2 })).toBeVisible();
-    await startLevel(page);
-    await finishWith(page, 'win', { stars: 3 });
-    await page.getByTestId('result-win').getByRole('button', { name: 'Continuar' }).click();
-  }
+  // Free mode and the congratulations open for whoever finished 1.0.
+  await seedSave(page, V1_FINISHED);
+  await page.goto('./#/congrats');
   await expect(page).toHaveURL(/#\/congrats$/);
   await check(page, 'congratulations');
 
   await page.getByRole('button', { name: 'Modo libre' }).click();
   await expect(page).toHaveURL(/#\/free$/);
   await check(page, 'free mode');
+
+  await page.goto('./#/');
+  await expect(page.getByTestId('status-siege')).toHaveText('Completado');
+  await check(page, 'home with progress');
 });

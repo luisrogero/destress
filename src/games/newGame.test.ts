@@ -1,12 +1,12 @@
 /**
  * Follows the README guide «Cómo añadir un minijuego nuevo» with a minimal
  * example game: it only needs its own module and one registry entry; the
- * three existing games are not touched.
+ * eight registered games are not touched.
  */
 import { describe, expect, it, vi } from 'vitest';
 import { applyResult, levelStatus } from '../progress/progression';
 import { createInitialSave } from '../progress/save';
-import type { GameDefinition, GameModule, GameResult } from './contract';
+import type { GameModule, GameResult, PlayableGame } from './contract';
 import { createRegistry, registry } from './registry';
 
 // Step 1 · The game module (in a real game: src/games/<id>/index.ts).
@@ -44,12 +44,18 @@ const exampleGame: GameModule = {
 };
 
 // Step 3 · Its registry entry (in a real game: one more item in registry.ts).
-const example: GameDefinition = {
+const example: PlayableGame = {
   id: 'example',
-  order: 4,
+  order: 9,
+  status: 'playable',
   title: 'Juego de ejemplo',
   tagline: 'Un botón, una victoria.',
   color: '#7dd3fc',
+  category: 'skill',
+  durationMin: 1,
+  difficulty: 1,
+  engine: 'phaser',
+  assists: [{ id: 'hint', changesConditions: false }],
   instructions: [{ icon: 'target', text: 'Tocá el botón.' }],
   load: async () => exampleGame,
 };
@@ -58,8 +64,9 @@ describe('adding a minigame (README guide)', () => {
   it('plays through the contract and joins the challenge after the existing games', async () => {
     const existing = registry.list();
     const games = createRegistry([...existing, example]).list();
-    expect(games.map((g) => g.id)).toEqual(['siege', 'office', 'chain', 'example']);
-    // The three existing definitions are the very same objects: nothing in them changed.
+    expect(existing).toHaveLength(8);
+    expect(games.map((g) => g.id)).toEqual([...existing.map((g) => g.id), 'example']);
+    // The eight existing definitions are the very same objects: nothing in them changed.
     existing.forEach((def, i) => expect(games[i]).toBe(def));
 
     const container = document.createElement('div');
@@ -67,8 +74,8 @@ describe('adding a minigame (README guide)', () => {
     const play = vi.fn();
     const instance = await (await example.load()).init({
       container,
-      options: { mode: 'challenge', timeLimit: true, attemptLimit: true, assist: false },
-      env: { reducedMotion: false, screenShake: true },
+      options: { mode: 'challenge', timeLimit: true, attemptLimit: true, assist: false, assists: [] },
+      env: { reducedMotion: false, screenShake: true, graphicsQuality: 'medium' },
       sound: { play },
       onFinish,
     });
@@ -81,10 +88,10 @@ describe('adding a minigame (README guide)', () => {
     instance.destroy();
     expect(container.childElementCount).toBe(0);
 
-    // Unlocked only after the three existing levels; its result is stored like theirs.
+    // Unlocked only after the eight existing levels; its result is stored like theirs.
     let save = createInitialSave();
     expect(levelStatus(games, save, 'example')).toBe('locked');
-    for (const id of ['siege', 'office', 'chain']) {
+    for (const { id } of existing) {
       save = applyResult(save, { gameId: id, mode: 'challenge', result: { ...result, stats: {} } });
     }
     expect(levelStatus(games, save, 'example')).toBe('available');

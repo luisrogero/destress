@@ -115,3 +115,24 @@ export async function finishWith(page: Page, outcome: 'win' | 'lose', overrides:
 
 export const readSave = (page: Page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem('destress:save') ?? 'null'));
+
+/** A real 1.0 save with the three levels completed: free mode and the congratulations stay open after migrating. */
+export const V1_FINISHED = {
+  version: 1,
+  levels: {
+    siege: { completed: true, bestScore: 1000, bestStars: 3, attempts: 1, activeTimeMs: 20000, consecutiveDefeats: 0, assist: false },
+    office: { completed: true, bestScore: 2000, bestStars: 3, attempts: 1, activeTimeMs: 20000, consecutiveDefeats: 0, assist: false },
+    chain: { completed: true, bestScore: 3000, bestStars: 3, attempts: 1, activeTimeMs: 20000, consecutiveDefeats: 0, assist: false },
+  },
+  settings: { muted: false, volume: 0.7, music: false, reducedMotion: null, screenShake: true },
+  achievements: { catapultMaster: { unlockedAt: 1 }, stressEliminated: { unlockedAt: 2 }, champion: { unlockedAt: 3 } },
+  freeModeStats: {},
+  challengeTotals: {},
+};
+
+/** Stores `data` as the saved text and reloads, as if the app had been closed with it. */
+export async function seedSave(page: Page, data: unknown) {
+  await page.goto('./');
+  await page.evaluate((text) => localStorage.setItem('destress:save', text), JSON.stringify(data));
+  await page.reload();
+}

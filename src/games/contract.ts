@@ -6,13 +6,17 @@
 import type { SoundName } from '../audio/sounds';
 import type { InstructionIcon } from '../i18n/es';
 
-export type GameMode = 'challenge' | 'free';
+/** `quick` is «Pausa rápida»: one match that never touches the challenge. */
+export type GameMode = 'challenge' | 'free' | 'quick';
 
 export type GameStartOptions = {
   mode: GameMode;
   timeLimit: boolean;
   attemptLimit: boolean;
+  /** At least one assist is on. */
   assist: boolean;
+  /** Ids (from the definition's `assists`) of the assists that are on. */
+  assists: readonly string[];
 };
 
 export type Stars = 0 | 1 | 2 | 3;
@@ -57,7 +61,11 @@ export type GameResult<S extends GameStats = GameStats> = {
 export type GameEnvironment = {
   reducedMotion: boolean;
   screenShake: boolean;
+  /** Visual detail only: never part of progress, score or victory. */
+  graphicsQuality: GraphicsQuality;
 };
+
+export type GraphicsQuality = 'low' | 'medium' | 'high';
 
 export type SoundPlayer = {
   play(name: SoundName, options?: { step?: number; volume?: number }): void;
@@ -90,16 +98,59 @@ export type GameModule = {
   init(ctx: GameContext): Promise<GameInstance>;
 };
 
-export type GameDefinition = {
+export type GameCategory = 'destruction' | 'relaxation' | 'precision' | 'logic' | 'physics' | 'skill';
+
+export type SoundChannel = 'effects' | 'ambience' | 'music';
+
+/** A recorded sound: one of `files` (under src/assets/) is picked on each play. */
+export type RecordedSound = {
+  files: readonly string[];
+  channel: SoundChannel;
+  /** 0–1, 1 by default. */
+  volume?: number;
+  /** Random pitch change per play, as a fraction (0.1 = ±10 %). */
+  pitchVariation?: number;
+};
+
+export type GameAssist = {
+  /** Stable id, stored in the save and handed to the game in `options.assists`. */
+  id: string;
+  /** True when it changes the match conditions (more shots, more time…): its records are kept apart. */
+  changesConditions: boolean;
+};
+
+type GameInfo = {
   /** Stable identifier, also used in URLs and saved data. */
   id: string;
   /** Position in the challenge; lower plays first. */
   order: number;
   title: string;
-  tagline: string;
   /** Complementary accent colour of the game. */
   color: string;
+  category: GameCategory;
+  /** Estimated minutes per match. */
+  durationMin: number;
+  difficulty: 1 | 2 | 3;
+  engine: 'phaser' | 'three';
+  /** Presentation image URL, loaded on demand (e.g. `() => import('./cover.webp').then((m) => m.default)`). */
+  image?: () => Promise<string>;
+  /** Recorded sounds by name. */
+  sounds?: Readonly<Record<string, RecordedSound>>;
+  /** Assists offered after repeated defeats, in offering order. */
+  assists: readonly GameAssist[];
+};
+
+export type PlayableGame = GameInfo & {
+  status: 'playable';
+  tagline: string;
   /** Short visual steps shown before playing. */
   instructions: readonly { icon: InstructionIcon; text: string }[];
   load(): Promise<GameModule>;
 };
+
+/** Registered but not built yet: shown as «Próximamente», nothing to load or play. */
+export type ComingSoonGame = GameInfo & { status: 'comingSoon' };
+
+export type GameDefinition = PlayableGame | ComingSoonGame;
+
+export const isPlayable = (game: GameDefinition): game is PlayableGame => game.status === 'playable';

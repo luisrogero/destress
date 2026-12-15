@@ -7,7 +7,8 @@ export const t = {
     name: 'DeStress',
     slogan: 'Menos estrés. Más diversión.',
     description:
-      'Tres minijuegos cortos para soltar la tensión del trabajo o del estudio. Rompé, derribá y encadená: acá nada tiene consecuencias.',
+      'Ocho minijuegos cortos para soltar la tensión del trabajo o del estudio. Rompé, derribá, encadená o relajate: acá nada tiene consecuencias.',
+    version: '2.0',
     storageUnavailable:
       'No podemos guardar en este navegador: podés seguir jugando, pero tu progreso no se va a conservar.',
     lockedLevel: 'Ese nivel todavía está bloqueado. Superá el anterior para desbloquearlo.',
@@ -32,7 +33,20 @@ export const t = {
     free: 'Modo libre',
     congrats: 'Ver felicitaciones',
     progressLabel: 'Progreso general',
-    levels: 'Niveles',
+    levels: 'Desafío',
+    levelsIntro: 'Superá cada nivel para desbloquear el siguiente y sumar estrellas y logros.',
+    modes: 'Otras formas de jugar',
+    freeText: 'Elegí cualquier juego desbloqueado, sin presión y con límites opcionales.',
+    quick: 'Pausa rápida',
+    quickText: (title: string) => `Una partida relajante, sin contar para el desafío. Ahora: ${title}.`,
+    stats: 'Ver estadísticas',
+    settings: 'Configuración',
+    category: (name: string) => `Categoría: ${name}`,
+    duration: (min: number) => `≈ ${min} min`,
+    durationLabel: (min: number) => `Duración aproximada: ${min} minutos`,
+    difficulty: ['Fácil', 'Media', 'Difícil'],
+    difficultyLabel: (name: string) => `Dificultad: ${name}`,
+    assistedBest: (score: number) => `Récord con ayuda: ${score.toLocaleString('es-AR')}`,
     level: (n: number) => `Nivel ${n}`,
     play: 'Jugar',
     best: (score: number) => `Récord: ${score.toLocaleString('es-AR')}`,
@@ -41,6 +55,7 @@ export const t = {
       available: 'Disponible',
       completed: 'Completado',
     },
+    comingSoon: 'Próximamente',
   },
   nav: {
     help: 'Instrucciones',
@@ -49,11 +64,13 @@ export const t = {
     soundOff: 'Activar sonido',
     close: 'Cerrar',
     menu: 'Menú',
+    stats: 'Estadísticas',
   },
   help: {
     title: 'Cómo se juega',
     items: [
-      'Son tres niveles cortos. Superá uno y se desbloquea el siguiente.',
+      'El desafío tiene ocho niveles cortos. Superá uno y se desbloquea el siguiente.',
+      'Pausa rápida te lleva directo a un juego relajante: dejalo cuando quieras, no cuenta para nada.',
       'Cada nivel te da de 1 a 3 estrellas según cómo lo resuelvas. Tu mejor puntaje queda guardado.',
       'Si perdés, reintentás al toque: no hay penalizaciones ni esperas.',
       'Pausá cuando quieras con el botón de pausa o la tecla Esc. Si cambiás de pestaña, el juego se pausa solo.',
@@ -70,6 +87,8 @@ export const t = {
     reducedMotion: 'Movimiento reducido',
     reducedMotionOptions: { system: 'Según el sistema', on: 'Activado', off: 'Desactivado' },
     screenShake: 'Sacudida de pantalla',
+    graphicsQuality: 'Calidad gráfica',
+    graphicsQualityOptions: { low: 'Baja', medium: 'Media', high: 'Alta' },
     display: 'Pantalla',
     fullscreen: 'Pantalla completa',
     exitFullscreen: 'Salir de pantalla completa',
@@ -99,8 +118,10 @@ export const t = {
     replay: 'Repetir',
     retry: 'Reintentar',
     hint: 'Pista',
-    assistOffer: '¿Querés una mano? La ayuda hace el nivel un poco más fácil.',
+    assistOffer: '¿Querés una mano?',
+    assistApart: 'Cambia las condiciones: tu récord con ayuda se guarda aparte.',
     assistEnable: 'Activar ayuda',
+    assistDecline: 'No, gracias',
     assistOn: 'Ayuda activada',
     loseMessages: [
       'Casi. El estrés ganó esta ronda, pero no la guerra.',
@@ -167,8 +188,8 @@ export const t = {
   free: {
     title: 'Modo libre',
     intro: 'Sin objetivos ni presión: elegí un juego y jugá lo que quieras. Nada de acá cuenta para el desafío.',
-    locked: 'Completá los tres niveles para desbloquearlo.',
-    lockedNotice: 'El modo libre se desbloquea al completar los tres niveles.',
+    locked: 'Completá los 8 desafíos para desbloquearlo.',
+    lockedNotice: 'El modo libre se desbloquea al completar los 8 desafíos.',
     options: 'Antes de empezar',
     noTimeLimit: 'Sin límite de tiempo',
     noAttemptLimit: 'Sin límite de lanzamientos o acciones',
@@ -178,6 +199,25 @@ export const t = {
     best: (score: number) => `Mejor puntuación: ${score.toLocaleString('es-AR')}`,
     badge: 'Modo libre',
   },
+  quick: {
+    badge: 'Pausa rápida',
+  },
+  stats: {
+    title: 'Estadísticas',
+    intro: 'Lo que llevás jugado en el desafío, juego por juego.',
+    stars: 'Estrellas',
+    best: 'Récord sin ayuda',
+    assistedBest: 'Récord con ayuda',
+    attempts: 'Intentos',
+    time: 'Tiempo jugado',
+    none: '—',
+  },
+  /** What each assist changes, told before it is accepted. */
+  assists: {
+    extraShot: 'Un disparo más, la trayectoria completa y una pista concreta después de cada intento.',
+    extraTime: '15 segundos más de partida.',
+    highlight: 'Se resalta la mejor jugada para empezar.',
+  } as Record<string, string>,
   format: {
     duration: (ms: number) => {
       const s = Math.round(ms / 1000);
@@ -186,6 +226,14 @@ export const t = {
       if (h > 0) return `${h} h ${m} min`;
       return m > 0 ? `${m} min ${s % 60} s` : `${s} s`;
     },
+  },
+  categories: {
+    destruction: 'Destrucción',
+    relaxation: 'Relajación',
+    precision: 'Precisión',
+    logic: 'Lógica',
+    physics: 'Físicas',
+    skill: 'Habilidad',
   },
   games: {
     siege: {
@@ -215,7 +263,14 @@ export const t = {
         { icon: 'star', text: 'Menos acciones, más estrellas.' },
       ],
     },
+    // Not built yet: only their names, shown as «Próximamente».
+    pressure: { title: 'Presión extrema' },
+    cleaning: { title: 'Limpieza extrema' },
+    demolition: { title: 'Demolición extrema' },
+    zen: { title: 'Tiro zen' },
+    blackhole: { title: 'Agujero negro' },
   },
 } as const;
 
-export type InstructionIcon = (typeof t.games)[keyof typeof t.games]['instructions'][number]['icon'];
+type GameTexts = (typeof t.games)[keyof typeof t.games];
+export type InstructionIcon = Extract<GameTexts, { instructions: unknown }>['instructions'][number]['icon'];

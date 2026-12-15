@@ -62,7 +62,7 @@ Qué cubren:
 
 | Archivo | Qué comprueba |
 | --- | --- |
-| `e2e/journey.spec.ts` | **Recorrido completo con los juegos reales y sin el modo de prueba**, en escritorio (1280×800, ratón) y en móvil (Pixel 7, 412×839, toques reales): gana los tres niveles en orden, llega a las felicitaciones, recarga y comprueba niveles, puntuaciones, estrellas, logros y ajustes; juega los tres juegos en modo libre sin límites; reinicia el progreso y vuelve al estado inicial. Falla si hay errores en la consola. |
+| `e2e/journey.spec.ts` | **Recorrido completo con los juegos reales y sin el modo de prueba**, en escritorio (1280×800, ratón) y en móvil (Pixel 7, 412×839, toques reales): gana los tres niveles en orden, vuelve al inicio con el nivel 4 «Próximamente», recarga y comprueba niveles, puntuaciones, estrellas, logros y ajustes; juega los tres juegos en modo libre sin límites; reinicia el progreso y vuelve al estado inicial. Falla si hay errores en la consola. |
 | `e2e/siege.spec.ts`, `office.spec.ts`, `chain.spec.ts` | Cada juego real: ganar con entrada real, perder (pantalla de derrota con pista) y reintentar de inmediato. |
 | `e2e/a11y.spec.ts` | Inicio, ajustes, instrucciones, logros, modo libre y felicitaciones pasan las reglas WCAG 2.1 A/AA de axe-core (contraste, nombres accesibles, ARIA…) y muestran el foco al recorrerlas con Tab. |
 | `e2e/app.spec.ts` | Menús, progreso, pausa, sonido, ajustes, almacenamiento dañado o bloqueado, fugas de memoria, tamaños de pantalla, logros, felicitaciones, modo libre y presupuesto de carga. |
@@ -126,7 +126,7 @@ carpeta, nadie sabe cómo se juega cada juego.
 | Motor de juego cargado bajo demanda | La pantalla de inicio carga rápido: el motor solo se descarga al entrar a un nivel. |
 | Paso de física fijo (1/60 s) y reloj de tiempo activo | La misma entrada da el mismo resultado; las pausas no cuentan como tiempo jugado. |
 | Navegación por *hash* y `base: './'` | Funciona en GitHub Pages en una subruta sin reglas de servidor. |
-| Guardado versionado en `localStorage` | Sin servidor ni cuentas; los datos dañados se descartan y, si el almacenamiento está bloqueado, se avisa y se puede jugar igual. |
+| Guardado versionado en `localStorage` | Sin servidor ni cuentas; los datos dañados se reparan campo a campo y se conservan los válidos. Antes de reescribir un guardado (por ejemplo, al migrar el de la 1.0) se copia el texto original una sola vez en `destress:save:backup`, que nunca se borra. Si el almacenamiento está bloqueado, se avisa y se puede jugar igual. |
 | Sonidos sintetizados con Web Audio | Sin archivos de audio; nada suena antes de la primera interacción. |
 | Valores de dificultad centralizados | `src/games/*/config.ts` y `src/config.ts`: se ajusta la dificultad sin tocar la lógica. |
 | Vitest 5.1, Playwright 1.66, axe-core 4.14 | Pruebas unitarias, de navegación en Chromium real y de accesibilidad automática. |
@@ -172,32 +172,61 @@ estos pasos con un juego mínimo de ejemplo y lo comprueba.
    export default game;
    ```
 
-   Respetá el contrato: `ctx.options` (modo `challenge`/`free`, `timeLimit`,
-   `attemptLimit`, `assist`), `ctx.env` (movimiento reducido, sacudida de
-   pantalla) y `ctx.sound.play(...)` para los sonidos del catálogo. Al terminar,
+   Respetá el contrato: `ctx.options` (modo `challenge`/`free`/`quick`,
+   `timeLimit`, `attemptLimit`, `assists` con los ids de las ayudas activas y
+   `assist`, que indica si hay alguna), `ctx.env` (movimiento reducido, sacudida
+   de pantalla, `graphicsQuality` `low`/`medium`/`high`) y `ctx.sound.play(...)`
+   para los sonidos del catálogo. Las partidas `quick` (pausa rápida) no cuentan
+   para el progreso. Al terminar,
    llamá a `ctx.onFinish` con `outcome`, `score`, `stars` (1–3 al ganar, 0 al
    perder), `activeTimeMs` (sin pausas), `hint` opcional para la derrota y `stats`.
    Poné todos los valores de dificultad en un `config.ts` dentro de la carpeta.
 
 2. **Añade sus textos** en `src/i18n/es.ts`, dentro de `games`: `title`,
-   `tagline` e `instructions` (pasos cortos con un icono de los existentes).
+   `tagline` e `instructions` (pasos cortos con un icono de los existentes). Un
+   juego «próximamente» solo necesita `title`.
 
 3. **Regístralo** en `src/games/registry.ts` con un elemento más en la lista:
 
    ```ts
    {
      id: 'garden',            // estable: se usa en la URL y en el guardado
-     order: 4,                // posición en el desafío
+     order: 9,                // posición en el desafío
      title: t.games.garden.title,
+     color: '#7dd3fc',
+     category: 'relaxation',  // destruction, skill, logic, relaxation, precision, physics
+     durationMin: 3,          // duración estimada en minutos
+     difficulty: 1,           // 1 a 3
+     engine: 'phaser',        // o 'three'
+     assists: [{ id: 'slowMotion', changesConditions: true }],
+     // image: () => import('../assets/garden/cover.webp').then((m) => m.default),
+     // sounds: { rain: { files: [lluvia], channel: 'ambience', volume: 0.6, pitchVariation: 0.1 } },
+     status: 'playable',
      tagline: t.games.garden.tagline,
      instructions: t.games.garden.instructions,
-     color: '#7dd3fc',
      load: () => import('./garden').then((m) => m.default),
    },
    ```
 
-   Con eso aparece en el inicio, se desbloquea al completar el nivel anterior,
-   guarda su progreso y está en el modo libre.
+   Con eso aparece en el inicio, se desbloquea al completar el nivel anterior y
+   guarda su progreso. Mientras no esté hecho, registralo con
+   `status: 'comingSoon'` y sin `tagline`, `instructions` ni `load`: se ve como
+   «Próximamente», cuenta para el orden y no se puede abrir, ni siquiera por la
+   URL. `image` (imagen de presentación) y `sounds` (sonidos grabados con canal
+   `effects`/`ambience`/`music`, volumen y variación de tono) son opcionales y se
+   cargan bajo demanda. Las ayudas se ofrecen de a una tras varias derrotas
+   seguidas; si una tiene `changesConditions: true`, los récords conseguidos con
+   ella se guardan aparte.
+
+   **Recursos (imágenes, audio):** van en `src/assets/<id>/`, o en
+   `src/assets/shared/` si los usan varios juegos. Cada archivo necesita su
+   entrada en `src/assets/credits.json` (ruta relativa a `src/assets/` →
+   `source`, `author`, `url`, `license`), con licencia CC0 o compatible (lista
+   en `CONFIG.assets.licenses`). El audio va en formatos que decodifican Chrome,
+   Firefox y Safari (`CONFIG.assets.audioFormats`). Los límites de tamaño por
+   archivo y por juego están en `CONFIG.assets` de `src/config.ts`.
+   `src/assets/assets.test.ts` falla si falta un crédito, si la licencia no está
+   permitida o si se supera un límite.
 
 4. **Opcional:** logros propios en `src/progress/achievements.ts` (con sus
    textos en `es.ts`) leyendo las `stats` que devuelve el juego.
@@ -207,10 +236,11 @@ estos pasos con un juego mínimo de ejemplo y lo comprueba.
    pierda con entrada real (como `e2e/chain.spec.ts`). Actualizá la lista de ids
    esperada en `src/games/registry.test.ts`.
 
-Ten en cuenta: varios textos dicen «tres» niveles o desafíos (`es.ts`), y la
-pantalla de felicitaciones y el modo libre se abren al completar **todos** los
-niveles registrados, así que quien ya había terminado los tres tendrá que
-completar el nuevo para volver a verlos.
+Ten en cuenta: varios textos dicen «tres» niveles o desafíos (`es.ts`). La
+pantalla de felicitaciones y el modo libre de todos los juegos se abren al
+completar **todos** los niveles registrados. Quien terminó la versión 1.0
+conserva las felicitaciones y el modo libre de Asedio, Oficina y Reacción
+(`CONFIG.legacyGames`), y tiene el nivel 4 disponible en cuanto sea jugable.
 
 ## Procedencia de los recursos
 

@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import type { GameDefinition } from '../games/contract';
+import type { PlayableGame } from '../games/contract';
 import { t } from '../i18n/es';
 import type { SaveData } from '../progress/save';
 import { Icon } from './ui';
@@ -7,7 +7,7 @@ import { Icon } from './ui';
 export type FreeLimits = { timeLimit: boolean; attemptLimit: boolean };
 
 type Props = {
-  games: GameDefinition[];
+  games: PlayableGame[];
   save: SaveData;
   limits: FreeLimits;
   onLimitsChange(limits: FreeLimits): void;

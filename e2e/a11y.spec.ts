@@ -53,6 +53,15 @@ test('menu screens pass the automatic accessibility check', async ({ page }) => 
   await check(page, 'achievements');
   await page.getByRole('button', { name: 'Volver al inicio' }).click();
 
+  await page.getByRole('button', { name: 'Ver estadísticas' }).click();
+  await check(page, 'statistics');
+  await page.getByRole('button', { name: 'Volver al inicio' }).click();
+
+  await page.getByTestId('quick-entry').getByRole('button', { name: 'Pausa rápida' }).click();
+  await expect(page.getByRole('dialog', { name: 'Antes de arrancar' })).toBeVisible();
+  await check(page, 'quick pause');
+  await page.getByRole('dialog').getByRole('button', { name: 'Volver al menú' }).click();
+
   await page.getByRole('button', { name: 'Comenzar desafío' }).click();
   await expect(page.getByRole('dialog', { name: 'Antes de arrancar' })).toBeVisible();
   await check(page, 'game instructions');
@@ -66,4 +75,8 @@ test('menu screens pass the automatic accessibility check', async ({ page }) => 
   await page.getByRole('button', { name: 'Modo libre' }).click();
   await expect(page).toHaveURL(/#\/free$/);
   await check(page, 'free mode');
+
+  await page.goto('./#/');
+  await expect(page.getByTestId('status-siege')).toHaveText('Completado');
+  await check(page, 'home with progress');
 });

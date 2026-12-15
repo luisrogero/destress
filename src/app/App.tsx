@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { AudioEngine, type AudioSettings } from '../audio/AudioEngine';
+import { CONFIG } from '../config';
 import { isPlayable } from '../games/contract';
 import { registry, testGames } from '../games/registry';
 import { t } from '../i18n/es';
@@ -10,13 +11,13 @@ import {
   assistedRecords,
   assistToOffer,
   canStart,
-  challengeFinished,
   firstUnfinished,
   freeModeGames,
   getLevel,
   hasProgress,
   isNewRecord,
   nextGame,
+  quickPauseGame,
   resetProgress,
   type MatchRecord,
 } from '../progress/progression';
@@ -28,6 +29,7 @@ import { FreeModeScreen, type FreeLimits } from './FreeModeScreen';
 import { HomeScreen } from './HomeScreen';
 import { PlayScreen, type ResultInfo } from './PlayScreen';
 import { SettingsDialog } from './SettingsDialog';
+import { StatsScreen } from './StatsScreen';
 import { Icon, Logo, Modal } from './ui';
 
 type Route =
@@ -35,6 +37,8 @@ type Route =
   | { name: 'play'; id: string }
   | { name: 'congrats' }
   | { name: 'achievements' }
+  | { name: 'stats' }
+  | { name: 'quick' }
   | { name: 'free' }
   | { name: 'free-play'; id: string };
 
@@ -45,6 +49,8 @@ function parseRoute(hash: string): Route {
   if (first === 'free') return { name: 'free' };
   if (first === 'congrats') return { name: 'congrats' };
   if (first === 'achievements') return { name: 'achievements' };
+  if (first === 'stats') return { name: 'stats' };
+  if (first === 'quick') return { name: 'quick' };
   return { name: 'home' };
 }
 
@@ -119,18 +125,21 @@ export function App() {
   }, [audio]);
 
   // A locked, unknown or «Próximamente» level cannot be entered, not even by
-  // its address; nor can free mode or the congratulations before they open.
-  const done = challengeFinished(games, save);
+  // its address; nor can free mode before it opens. The 1.0 congratulations
+  // are no longer part of the journey: only their address, for whoever
+  // completed the three original games.
   const freeGames = freeModeGames(games, save);
   // Test build only: a test game opens by its address, outside the challenge.
   const testGame =
     import.meta.env.VITE_TEST_MODE === 'true' && route.name === 'play' ? testGames.get(route.id) : undefined;
+  const freeOpen = freeGames.length > 0;
+  const congratsOpen = CONFIG.legacyGames.every((id) => getLevel(save, id).completed);
   const blocked =
     route.name === 'play'
       ? !testGame && !canStart(games, save, route.id)
       : route.name === 'free-play'
         ? !freeGames.some((g) => g.id === route.id)
-        : (route.name === 'free' || route.name === 'congrats') && !done;
+        : (route.name === 'free' && !freeOpen) || (route.name === 'congrats' && !congratsOpen);
   const blockedNotice = route.name === 'play' ? t.app.lockedLevel : t.free.lockedNotice;
   useEffect(() => {
     if (!blocked) return;
@@ -150,7 +159,7 @@ export function App() {
     setSave(after);
     return {
       newRecord: isNewRecord(before, full),
-      offerAssist: record.mode === 'challenge' && assistToOffer(game, after) !== undefined,
+      assistOffer: record.mode === 'challenge' ? assistToOffer(game, after) : undefined,
       unlocked,
     };
   }, [games]);
@@ -175,22 +184,25 @@ export function App() {
     navigate(path);
   };
 
-  // Past the last playable level: the congratulations if open, else home.
+  // Past the last playable level (the next one is «Próximamente» or there is none): home.
   const continueFrom = (id: string) => {
     const next = nextGame(games, id);
-    navigate(next && isPlayable(next) ? `/play/${next.id}` : done ? '/congrats' : '/');
+    navigate(next && isPlayable(next) ? `/play/${next.id}` : '/');
   };
 
-  const continuePlaying = () => {
-    const next = firstUnfinished(games, save);
-    if (next) play(next.id);
-    else navigate(done ? '/congrats' : '/');
-  };
+  const nextLevel = firstUnfinished(games, save);
+  const quickGame = quickPauseGame(games, save);
 
   const routeGame =
     testGame ?? ((route.name === 'play' || route.name === 'free-play') && !blocked ? registry.get(route.id) : undefined);
+    route.name === 'quick'
+      ? quickGame
+      : (route.name === 'play' || route.name === 'free-play') && !blocked
+        ? registry.get(route.id)
+        : undefined;
   const playing = routeGame && isPlayable(routeGame) ? routeGame : undefined;
   const free = route.name === 'free-play';
+  const quick = route.name === 'quick';
 
   return (
     <div className="app">
@@ -209,12 +221,17 @@ export function App() {
               free
                 ? { mode: 'free', ...freeLimits }
                 : { mode: testGame ? 'quick' : 'challenge', timeLimit: true, attemptLimit: true }
+            assists={free || quick ? [] : getLevel(save, playing.id).assists}
+            options={
+              free
+                ? { mode: 'free', ...freeLimits }
+                : { mode: quick ? 'quick' : 'challenge', timeLimit: true, attemptLimit: true }
             }
             env={env}
             audio={audio}
             onResult={handleResult}
             onEnableAssist={() => enableAssist(playing.id)}
-            onContinue={() => (free ? navigate('/free') : continueFrom(playing.id))}
+            onContinue={() => (free ? navigate('/free') : quick ? navigate('/') : continueFrom(playing.id))}
             onMenu={() => navigate('/')}
           />
         </main>
@@ -237,6 +254,9 @@ export function App() {
               </button>
               <button className="btn btn-icon" onClick={() => setDialog('help')} aria-label={t.nav.help} title={t.nav.help}>
                 <Icon name="help" />
+              </button>
+              <button className="btn btn-icon" onClick={() => goTo('/stats')} aria-label={t.nav.stats} title={t.nav.stats}>
+                <Icon name="stats" />
               </button>
               <button
                 className="btn btn-icon"
@@ -262,7 +282,7 @@ export function App() {
                 save={save}
                 audio={audio}
                 onReplay={() => play(games[0]!.id)}
-                onFree={() => goTo('/free')}
+                onFree={freeOpen ? () => goTo('/free') : undefined}
                 onHome={() => goTo('/')}
               />
             </main>
@@ -281,17 +301,23 @@ export function App() {
             <main className="screen" key="achievements">
               <AchievementsScreen save={save} onHome={() => goTo('/')} />
             </main>
+          ) : route.name === 'stats' ? (
+            <main className="screen" key="stats">
+              <StatsScreen games={games.filter(isPlayable)} save={save} onHome={() => goTo('/')} />
+            </main>
           ) : (
             <main className="screen" key="home">
               <HomeScreen
                 games={games}
                 save={save}
-                canContinue={hasProgress(save)}
-                allDone={done}
+                canContinue={hasProgress(save) && nextLevel !== undefined}
+                freeOpen={freeOpen}
+                quickTitle={quickGame?.title ?? ''}
                 onStart={() => play(games[0]!.id)}
-                onContinue={continuePlaying}
+                onContinue={() => nextLevel && play(nextLevel.id)}
                 onPlay={play}
                 onOpen={goTo}
+                onSettings={() => setDialog('settings')}
               />
             </main>
           )}

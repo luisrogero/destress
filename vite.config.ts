@@ -9,6 +9,8 @@ export default defineConfig({
   plugins: [react()],
   build: {
     chunkSizeWarningLimit: 2000,
+    // Recorded audio is always a separate file, fetched when a game loads it, never inlined in the home's JS.
+    assetsInlineLimit: (file) => (/\.(mp3|m4a|wav)$/.test(file) ? false : undefined),
     // Each engine in its own chunk, downloaded only by the games that use it.
     rolldownOptions: {
       output: {

@@ -1,1 +1,338 @@
-{}
+{
+  "shared/materials/stone-impact-1.mp3": {
+    "source": "OpenGameArt: «75 CC0 breaking / falling / hit sfx»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "license": "CC0-1.0",
+    "original": "sfx_breaking_and_falling.zip → bfh1_rock_hit_01.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/stone-impact-2.mp3": {
+    "source": "OpenGameArt: «75 CC0 breaking / falling / hit sfx»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "license": "CC0-1.0",
+    "original": "sfx_breaking_and_falling.zip → bfh1_rock_falling_04.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/stone-impact-3.mp3": {
+    "source": "OpenGameArt: «75 CC0 breaking / falling / hit sfx»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "license": "CC0-1.0",
+    "original": "sfx_breaking_and_falling.zip → bfh1_rock_falling_05.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/stone-impact-4.mp3": {
+    "source": "OpenGameArt: «75 CC0 breaking / falling / hit sfx»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "license": "CC0-1.0",
+    "original": "sfx_breaking_and_falling.zip → bfh1_rock_falling_06.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/stone-break-1.mp3": {
+    "source": "OpenGameArt: «75 CC0 breaking / falling / hit sfx»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "license": "CC0-1.0",
+    "original": "sfx_breaking_and_falling.zip → bfh1_rock_breaking_01.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/stone-break-2.mp3": {
+    "source": "OpenGameArt: «75 CC0 breaking / falling / hit sfx»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "license": "CC0-1.0",
+    "original": "sfx_breaking_and_falling.zip → bfh1_rock_breaking_02.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/stone-break-3.mp3": {
+    "source": "OpenGameArt: «75 CC0 breaking / falling / hit sfx»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "license": "CC0-1.0",
+    "original": "sfx_breaking_and_falling.zip → bfh1_rock_breaking_03.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/wood-impact-1.mp3": {
+    "source": "OpenGameArt: «75 CC0 breaking / falling / hit sfx»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "license": "CC0-1.0",
+    "original": "sfx_breaking_and_falling.zip → bfh1_wood_hit_01.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/wood-impact-2.mp3": {
+    "source": "OpenGameArt: «75 CC0 breaking / falling / hit sfx»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "license": "CC0-1.0",
+    "original": "sfx_breaking_and_falling.zip → bfh1_wood_hit_02.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/wood-impact-3.mp3": {
+    "source": "OpenGameArt: «75 CC0 breaking / falling / hit sfx»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "license": "CC0-1.0",
+    "original": "sfx_breaking_and_falling.zip → bfh1_wood_hit_03.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/wood-break-1.mp3": {
+    "source": "OpenGameArt: «75 CC0 breaking / falling / hit sfx»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "license": "CC0-1.0",
+    "original": "sfx_breaking_and_falling.zip → bfh1_wood_breaking_01.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/wood-break-2.mp3": {
+    "source": "OpenGameArt: «75 CC0 breaking / falling / hit sfx»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "license": "CC0-1.0",
+    "original": "sfx_breaking_and_falling.zip → bfh1_wood_breaking_03.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/wood-break-3.mp3": {
+    "source": "OpenGameArt: «75 CC0 breaking / falling / hit sfx»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "license": "CC0-1.0",
+    "original": "sfx_breaking_and_falling.zip → bfh1_wood_breaking_04.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/glass-impact-1.mp3": {
+    "source": "OpenGameArt: «75 CC0 breaking / falling / hit sfx»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "license": "CC0-1.0",
+    "original": "sfx_breaking_and_falling.zip → bfh1_glass_hit_01.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/glass-impact-2.mp3": {
+    "source": "OpenGameArt: «75 CC0 breaking / falling / hit sfx»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "license": "CC0-1.0",
+    "original": "sfx_breaking_and_falling.zip → bfh1_glass_hit_02.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/glass-impact-3.mp3": {
+    "source": "OpenGameArt: «100 CC0 SFX»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/100-cc0-sfx",
+    "license": "CC0-1.0",
+    "original": "100-CC0-SFX_0.zip → glass_01.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/glass-impact-4.mp3": {
+    "source": "OpenGameArt: «100 CC0 SFX»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/100-cc0-sfx",
+    "license": "CC0-1.0",
+    "original": "100-CC0-SFX_0.zip → glass_02.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/glass-break-1.mp3": {
+    "source": "OpenGameArt: «75 CC0 breaking / falling / hit sfx»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "license": "CC0-1.0",
+    "original": "sfx_breaking_and_falling.zip → bfh1_glass_breaking_01.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/glass-break-2.mp3": {
+    "source": "OpenGameArt: «75 CC0 breaking / falling / hit sfx»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "license": "CC0-1.0",
+    "original": "sfx_breaking_and_falling.zip → bfh1_glass_breaking_03.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/glass-break-3.mp3": {
+    "source": "OpenGameArt: «75 CC0 breaking / falling / hit sfx»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "license": "CC0-1.0",
+    "original": "sfx_breaking_and_falling.zip → bfh1_glass_breaking_04.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/metal-impact-1.mp3": {
+    "source": "OpenGameArt: «75 CC0 breaking / falling / hit sfx»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "license": "CC0-1.0",
+    "original": "sfx_breaking_and_falling.zip → bfh1_metal_hit_01.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/metal-impact-2.mp3": {
+    "source": "OpenGameArt: «75 CC0 breaking / falling / hit sfx»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "license": "CC0-1.0",
+    "original": "sfx_breaking_and_falling.zip → bfh1_metal_hit_02.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/metal-impact-3.mp3": {
+    "source": "OpenGameArt: «75 CC0 breaking / falling / hit sfx»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "license": "CC0-1.0",
+    "original": "sfx_breaking_and_falling.zip → bfh1_metal_hit_03.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/metal-impact-4.mp3": {
+    "source": "OpenGameArt: «75 CC0 breaking / falling / hit sfx»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "license": "CC0-1.0",
+    "original": "sfx_breaking_and_falling.zip → bfh1_metal_hit_04.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/metal-break-1.mp3": {
+    "source": "OpenGameArt: «75 CC0 breaking / falling / hit sfx»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "license": "CC0-1.0",
+    "original": "sfx_breaking_and_falling.zip → bfh1_metal_falling_01.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/metal-break-2.mp3": {
+    "source": "OpenGameArt: «75 CC0 breaking / falling / hit sfx»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "license": "CC0-1.0",
+    "original": "sfx_breaking_and_falling.zip → bfh1_metal_falling_02.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/metal-break-3.mp3": {
+    "source": "OpenGameArt: «75 CC0 breaking / falling / hit sfx»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+    "license": "CC0-1.0",
+    "original": "sfx_breaking_and_falling.zip → bfh1_metal_falling_05.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/plastic-impact-1.mp3": {
+    "source": "OpenGameArt: «Lego bricks»",
+    "author": "zq",
+    "url": "https://opengameart.org/content/lego-bricks",
+    "license": "CC0-1.0",
+    "original": "bricks_3.zip → Brick 04.wav (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/plastic-impact-2.mp3": {
+    "source": "OpenGameArt: «Lego bricks»",
+    "author": "zq",
+    "url": "https://opengameart.org/content/lego-bricks",
+    "license": "CC0-1.0",
+    "original": "bricks_3.zip → Brick 05.wav (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/plastic-impact-3.mp3": {
+    "source": "OpenGameArt: «Lego bricks»",
+    "author": "zq",
+    "url": "https://opengameart.org/content/lego-bricks",
+    "license": "CC0-1.0",
+    "original": "bricks_3.zip → Brick 08.wav (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/plastic-impact-4.mp3": {
+    "source": "OpenGameArt: «Lego bricks»",
+    "author": "zq",
+    "url": "https://opengameart.org/content/lego-bricks",
+    "license": "CC0-1.0",
+    "original": "bricks_3.zip → Brick 09.wav (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/plastic-break-1.mp3": {
+    "source": "OpenGameArt: «Lego bricks»",
+    "author": "zq",
+    "url": "https://opengameart.org/content/lego-bricks",
+    "license": "CC0-1.0",
+    "original": "bricks_3.zip → Brick 01.wav (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/plastic-break-2.mp3": {
+    "source": "OpenGameArt: «Lego bricks»",
+    "author": "zq",
+    "url": "https://opengameart.org/content/lego-bricks",
+    "license": "CC0-1.0",
+    "original": "bricks_3.zip → Brick 02.wav (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/plastic-break-3.mp3": {
+    "source": "OpenGameArt: «Lego bricks»",
+    "author": "zq",
+    "url": "https://opengameart.org/content/lego-bricks",
+    "license": "CC0-1.0",
+    "original": "bricks_3.zip → Brick 10.wav (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/fruit-impact-1.mp3": {
+    "source": "OpenGameArt: «Squish Sounds Effects»",
+    "author": "EZduzziteh",
+    "url": "https://opengameart.org/content/squish-sounds-effects",
+    "license": "CC0-1.0",
+    "original": "squish_01_0.mp3 (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/fruit-impact-2.mp3": {
+    "source": "OpenGameArt: «Squish Sounds Effects»",
+    "author": "EZduzziteh",
+    "url": "https://opengameart.org/content/squish-sounds-effects",
+    "license": "CC0-1.0",
+    "original": "squish_02.mp3 (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/fruit-impact-3.mp3": {
+    "source": "OpenGameArt: «Squish Sounds Effects»",
+    "author": "EZduzziteh",
+    "url": "https://opengameart.org/content/squish-sounds-effects",
+    "license": "CC0-1.0",
+    "original": "squish_03.mp3 (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/fruit-impact-4.mp3": {
+    "source": "OpenGameArt: «Squish Sounds Effects»",
+    "author": "EZduzziteh",
+    "url": "https://opengameart.org/content/squish-sounds-effects",
+    "license": "CC0-1.0",
+    "original": "squish_06.mp3 (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/fruit-break-1.mp3": {
+    "source": "OpenGameArt: «Squish Sounds Effects»",
+    "author": "EZduzziteh",
+    "url": "https://opengameart.org/content/squish-sounds-effects",
+    "license": "CC0-1.0",
+    "original": "squishsplat_impact.mp3 (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/fruit-break-2.mp3": {
+    "source": "OpenGameArt: «Squish Sounds Effects»",
+    "author": "EZduzziteh",
+    "url": "https://opengameart.org/content/squish-sounds-effects",
+    "license": "CC0-1.0",
+    "original": "squishpop.mp3 (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/fruit-break-3.mp3": {
+    "source": "OpenGameArt: «40 CC0 water / splash / slime SFX»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx",
+    "license": "CC0-1.0",
+    "original": "water-splash-slime-sfx.zip → slime_04.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/water-impact-1.mp3": {
+    "source": "OpenGameArt: «40 CC0 water / splash / slime SFX»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx",
+    "license": "CC0-1.0",
+    "original": "water-splash-slime-sfx.zip → splash_06.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/water-impact-2.mp3": {
+    "source": "OpenGameArt: «40 CC0 water / splash / slime SFX»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx",
+    "license": "CC0-1.0",
+    "original": "water-splash-slime-sfx.zip → splash_10.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/water-impact-3.mp3": {
+    "source": "OpenGameArt: «40 CC0 water / splash / slime SFX»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx",
+    "license": "CC0-1.0",
+    "original": "water-splash-slime-sfx.zip → splash_14.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/water-impact-4.mp3": {
+    "source": "OpenGameArt: «40 CC0 water / splash / slime SFX»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx",
+    "license": "CC0-1.0",
+    "original": "water-splash-slime-sfx.zip → splash_15.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/water-break-1.mp3": {
+    "source": "OpenGameArt: «40 CC0 water / splash / slime SFX»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx",
+    "license": "CC0-1.0",
+    "original": "water-splash-slime-sfx.zip → splash_01.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/water-break-2.mp3": {
+    "source": "OpenGameArt: «40 CC0 water / splash / slime SFX»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx",
+    "license": "CC0-1.0",
+    "original": "water-splash-slime-sfx.zip → splash_04.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "shared/materials/water-break-3.mp3": {
+    "source": "OpenGameArt: «40 CC0 water / splash / slime SFX»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx",
+    "license": "CC0-1.0",
+    "original": "water-splash-slime-sfx.zip → splash_07.ogg (mono, recortado, MP3 96 kbps)"
+  }
+}

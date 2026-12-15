@@ -18,6 +18,12 @@ export const CONFIG = {
   },
   graphics: {
     defaultQuality: 'medium',
+    /** Three.js games by graphics quality: device pixel ratio cap, shadows and antialias. */
+    three: {
+      low: { maxPixelRatio: 1, shadows: false, antialias: false },
+      medium: { maxPixelRatio: 1.5, shadows: true, antialias: false },
+      high: { maxPixelRatio: 2, shadows: true, antialias: true },
+    },
   },
   /** External resources (src/assets/<game id>/ and src/assets/shared/), checked by src/assets/assets.test.ts. */
   assets: {
@@ -41,11 +47,13 @@ export const CONFIG = {
   },
   audio: {
     defaultVolume: 0.7,
-    /** Music volume the «Música ambiental» switch (and a 1.0 save with music on) sets. */
+    /** Music volume a 1.0 save with music on gets. */
     musicOnVolume: 1,
     /** Seconds between two chords of the ambient music. */
     musicChordSeconds: 8,
     musicGain: 0.18,
+    /** Simultaneous plays of one recorded sound; more are skipped so it never saturates. */
+    maxVoicesPerSound: 4,
   },
   physics: {
     /** Fixed simulation step: the same input always produces the same result. */

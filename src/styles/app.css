@@ -48,6 +48,15 @@ p {
   transition-duration: 1ms !important;
 }
 
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .icon {
   width: 1.25em;
   height: 1.25em;
@@ -238,6 +247,22 @@ p {
   text-align: center;
 }
 
+.hero-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 12px;
+}
+
+.version {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--mint);
+  color: var(--navy-950);
+  font: 800 clamp(1.1rem, 4vw, 1.6rem) / 1 var(--font-display);
+}
+
 .slogan {
   font: 700 clamp(1.4rem, 5vw, 2rem) / 1.2 var(--font-display);
   color: var(--white);
@@ -306,6 +331,51 @@ p {
   font-size: 1.4rem;
 }
 
+.section-intro {
+  margin: -8px 0 16px;
+  color: var(--text-muted);
+}
+
+.modes {
+  margin-bottom: 32px;
+}
+
+.mode-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+}
+
+.mode {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 8px;
+  padding: 20px;
+  border-radius: var(--radius);
+  background: rgb(255 255 255 / 4%);
+  border: 1px solid rgb(255 255 255 / 8%);
+}
+
+.mode-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.2rem;
+  color: var(--mint);
+}
+
+.mode-locked .mode-title {
+  color: var(--text-muted);
+}
+
+.mode-text {
+  color: var(--text-muted);
+}
+
+.mode .btn {
+  justify-self: start;
+}
+
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
@@ -326,9 +396,19 @@ p {
   border: 1px solid rgb(255 255 255 / 8%);
   box-shadow: var(--shadow);
   overflow: hidden;
+  animation: card-in var(--t-screen) var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 50ms);
   transition:
-    transform var(--t-fast) var(--ease),
-    border-color var(--t-fast);
+    transform 260ms var(--ease),
+    border-color 260ms,
+    box-shadow 260ms;
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
 }
 
 .card::before {
@@ -339,19 +419,51 @@ p {
   background: var(--game);
 }
 
-.card:not(.card-locked):hover {
+.card-available:hover,
+.card-completed:hover {
   transform: translateY(-4px);
   border-color: color-mix(in srgb, var(--game) 60%, transparent);
+  box-shadow: var(--shadow), 0 0 32px color-mix(in srgb, var(--game) 22%, transparent);
 }
 
-.card-locked {
-  filter: saturate(0.4);
+:root[data-motion='reduced'] .card {
+  animation: none;
+  transform: none;
+}
+
+.card-media {
+  position: relative;
+}
+
+.card-locked .card-art,
+.card-soon .card-art {
+  filter: saturate(0.55);
+  opacity: 0.6;
+}
+
+.card-lock {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1.6rem;
+  color: var(--white);
+}
+
+.card-lock .icon {
+  padding: 10px;
+  width: 2.2em;
+  height: 2.2em;
+  border-radius: 50%;
+  background: rgb(6 12 31 / 70%);
 }
 
 .card-art {
   display: grid;
   place-items: center;
-  height: 110px;
+  height: 120px;
+  overflow: hidden;
+  color: var(--game);
   border-radius: var(--radius);
   background:
     radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--game) 55%, transparent), transparent 60%),
@@ -359,10 +471,52 @@ p {
     var(--navy-950);
 }
 
-.card-art span {
-  font: 800 4rem/1 var(--font-display);
-  color: var(--game);
-  text-shadow: 0 6px 30px color-mix(in srgb, var(--game) 60%, transparent);
+.card-art svg,
+.card-art img {
+  width: 100%;
+  height: 100%;
+}
+
+.card-art img {
+  object-fit: cover;
+}
+
+.card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+}
+
+.card-meta > li {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 7%);
+  color: var(--text);
+}
+
+.dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 22%);
+}
+
+.dots i.on {
+  background: var(--game);
+}
+
+.dots i:last-of-type {
+  margin-right: 4px;
 }
 
 .card-body {
@@ -407,6 +561,11 @@ p {
 .status-available {
   background: var(--mint-soft);
   color: var(--mint);
+}
+
+.status-soon {
+  background: rgb(255 255 255 / 8%);
+  color: var(--text);
 }
 
 .status-completed {
@@ -506,6 +665,7 @@ p {
 .field-group {
   display: grid;
   gap: 12px;
+  min-width: 0;
   margin: 16px 0 0;
   padding: 16px;
   border: 1px solid rgb(255 255 255 / 8%);
@@ -573,6 +733,12 @@ p {
   min-width: 0;
   height: var(--touch);
   accent-color: var(--mint);
+}
+
+.field-hint {
+  margin: -8px 0 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
 }
 
 .range output {
@@ -792,13 +958,54 @@ p {
 }
 
 .assist-offer {
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-  margin-top: 16px;
-  padding: 16px;
-  border: 1px dashed var(--mint);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 16px;
+  border: 1px solid color-mix(in srgb, var(--mint) 40%, transparent);
   border-radius: var(--radius);
+  background: var(--navy-900);
+  font-size: 0.95rem;
+  animation: screen-in var(--t-screen) var(--ease) both;
+}
+
+.assist-offer p {
+  flex: 1 1 280px;
+}
+
+.assist-offer .icon {
+  color: var(--mint);
+  vertical-align: -0.25em;
+}
+
+.assist-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.stats-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.stats-list div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.stats-list dt {
+  color: var(--text-muted);
+}
+
+.stats-list dd {
+  margin: 0;
+  font-weight: 600;
 }
 
 /* ---------- Congrats ---------- */
@@ -1020,10 +1227,6 @@ p {
   gap: 12px;
 }
 
-.more-item {
-  display: grid;
-  gap: 6px;
-}
 
 .congrats h1 {
   font-size: clamp(2rem, 7vw, 3.2rem);
@@ -1054,6 +1257,11 @@ p {
 
   .logo-word {
     font-size: 1.35rem;
+  }
+
+  .topbar,
+  .topbar-actions {
+    gap: 4px;
   }
 }
 

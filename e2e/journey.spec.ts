@@ -66,7 +66,7 @@ async function fullJourney(page: Page, pointer: Pointer) {
   await expectInitialHome(page);
   await pointer.tap(page.getByRole('button', { name: 'Ajustes' }));
   const settings = page.getByRole('dialog', { name: 'Ajustes' });
-  await settings.getByLabel('Volumen').fill('40');
+  await settings.getByLabel('Volumen general').fill('40');
   await pointer.tap(settings.getByLabel('Sacudida de pantalla'));
   await expect(settings.getByLabel('Sacudida de pantalla')).not.toBeChecked();
   await pointer.tap(settings.getByRole('button', { name: 'Cerrar' }));
@@ -106,7 +106,7 @@ async function fullJourney(page: Page, pointer: Pointer) {
   }
   await pointer.tap(page.getByRole('button', { name: 'Volver al inicio' }));
   await pointer.tap(page.getByRole('button', { name: 'Ajustes' }));
-  await expect(settings.getByLabel('Volumen')).toHaveValue('40');
+  await expect(settings.getByLabel('Volumen general')).toHaveValue('40');
   await expect(settings.getByLabel('Sacudida de pantalla')).not.toBeChecked();
   await pointer.tap(settings.getByRole('button', { name: 'Cerrar' }));
 

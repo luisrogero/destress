@@ -5,7 +5,7 @@
 import Phaser from 'phaser';
 import { CONFIG } from '../config';
 import type { GameEnvironment } from '../games/contract';
-import { engineStats } from './engineStats';
+import { countWebGLContext, engineStats } from './engineStats';
 import { FixedStepper } from './FixedStepper';
 
 export { Phaser };
@@ -40,7 +40,14 @@ export function createEngine(o: EngineOptions): Phaser.Game {
     scene: o.scene,
   });
   engineStats.live++;
-  game.events.once(Phaser.Core.Events.DESTROY, () => engineStats.live--);
+  const gl = game.renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer ? game.renderer.gl : null;
+  if (gl) countWebGLContext(game.canvas);
+  game.events.once(Phaser.Core.Events.DESTROY, () => {
+    engineStats.live--;
+    // Phaser only drops its references to the context; losing it frees it now
+    // instead of whenever the browser collects it.
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  });
   return game;
 }
 

@@ -53,6 +53,15 @@ test('menu screens pass the automatic accessibility check', async ({ page }) => 
   await check(page, 'achievements');
   await page.getByRole('button', { name: 'Volver al inicio' }).click();
 
+  await page.getByRole('button', { name: 'Ver estadísticas' }).click();
+  await check(page, 'statistics');
+  await page.getByRole('button', { name: 'Volver al inicio' }).click();
+
+  await page.getByTestId('quick-entry').getByRole('button', { name: 'Pausa rápida' }).click();
+  await expect(page.getByRole('dialog', { name: 'Antes de arrancar' })).toBeVisible();
+  await check(page, 'quick pause');
+  await page.getByRole('dialog').getByRole('button', { name: 'Volver al menú' }).click();
+
   await page.getByRole('button', { name: 'Comenzar desafío' }).click();
   await expect(page.getByRole('dialog', { name: 'Antes de arrancar' })).toBeVisible();
   await check(page, 'game instructions');
@@ -66,4 +75,24 @@ test('menu screens pass the automatic accessibility check', async ({ page }) => 
   await page.getByRole('button', { name: 'Modo libre' }).click();
   await expect(page).toHaveURL(/#\/free$/);
   await check(page, 'free mode');
+
+  await page.goto('./#/');
+  await expect(page.getByTestId('status-siege')).toHaveText('Completado');
+  await check(page, 'home with progress');
+});
+
+test('the settings dialog fits a 360 px wide screen and passes the check there', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Ajustes' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Ajustes' });
+  await expect(dialog).toBeVisible();
+  const fits = await dialog.evaluate((d) => {
+    const box = d.getBoundingClientRect();
+    return d.scrollWidth <= d.clientWidth && box.left >= 0 && box.right <= window.innerWidth;
+  });
+  expect(fits).toBe(true);
+  await page.screenshot({ path: test.info().outputPath('settings-360.png'), fullPage: true });
+  await check(page, 'settings at 360 px');
 });

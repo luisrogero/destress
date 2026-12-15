@@ -78,5 +78,7 @@ test.describe('Kit de materiales', () => {
     await page.waitForLoadState('networkidle');
     expect(urls.filter((u) => u.endsWith('.mp3'))).toEqual([]);
     expect(bodies.some((b) => b.includes('kit:particles'))).toBe(false);
+    // Nor recordings inlined into the home's JS.
+    expect(bodies.some((b) => b.includes('data:audio'))).toBe(false);
   });
 });

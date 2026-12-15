@@ -45,6 +45,12 @@ export const SIEGE = {
     restSteps: 30,
     /** Maximum wait (ms of simulation) for the scene to settle after a shot. */
     maxSettleMs: 6000,
+    /**
+     * Steps allowed per rendered frame (the platform default is 5). A step
+     * costs far less than a frame on slow devices, so this keeps shots at
+     * real-time speed down to 5 frames per second.
+     */
+    maxStepsPerFrame: 12,
     /** Simulated time used to let the intact castle settle before playing. */
     presettleMs: 1000,
     /** Maximum physical bodies alive at once (castle + projectiles + fragments). */

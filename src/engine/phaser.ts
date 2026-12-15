@@ -30,6 +30,11 @@ export function createEngine(o: EngineOptions): Phaser.Game {
     // Every sound goes through the platform's Web Audio engine.
     audio: { noAudio: true },
     input: { keyboard: false },
+    // Pass the real frame time on. Phaser's smoothing caps each frame at one
+    // 60 Hz step for 120 frames after starting or resuming (and while the
+    // window lacks focus), so a device drawing few frames per second played in
+    // slow motion. FixedStepper already drops any backlog that is too large.
+    fps: { smoothStep: false },
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     physics: { default: 'matter', matter: { autoUpdate: false, gravity: { x: 0, y: 1 } } },
     scene: o.scene,

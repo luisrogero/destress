@@ -4,6 +4,7 @@
  * and keyboard, and runs the match on the platform contract.
  */
 import { ActiveClock } from '../../engine/ActiveClock';
+import { FixedStepper } from '../../engine/FixedStepper';
 import { MATERIALS, type MaterialName } from '../../engine/materials';
 import { createEngine, Effects, FixedStepScene, Phaser } from '../../engine/phaser';
 import type { GameInstance, GameModule, GameResult, SiegeStats } from '../contract';
@@ -147,6 +148,7 @@ const siege: GameModule = {
 
     // ---------- Scene ----------
     class SiegeScene extends FixedStepScene {
+      override readonly stepper = new FixedStepper(undefined, SIEGE.physics.maxStepsPerFrame);
       private effects!: Effects;
       private chips!: Phaser.GameObjects.Particles.ParticleEmitter;
       private g!: Phaser.GameObjects.Graphics;

@@ -1,5 +1,5 @@
 import { expect, readSave, startLevel, test } from './fixtures';
-import { dragShot, keyboardShot, playSolution } from './siege-helpers';
+import { dragShot, FLIGHT_TIMEOUT_MS, keyboardShot, playSolution } from './siege-helpers';
 import { CASTLE_1 } from '../src/games/siege/castle';
 import { SIEGE } from '../src/games/siege/config';
 
@@ -26,13 +26,13 @@ test.describe('Asedio medieval', () => {
     for (let i = 0; i < SIEGE.rules.shots; i++) {
       await dragShot(page, { projectile: 'stone', angleDeg: 20, power: SIEGE.physics.minPower });
       if (i === 0) {
-        await expect(siege).not.toHaveAttribute('data-phase', 'flying', { timeout: 15_000 });
+        await expect(siege).not.toHaveAttribute('data-phase', 'flying', { timeout: FLIGHT_TIMEOUT_MS });
         await expect(page.locator('.siege-toast')).toContainText('Quedó corto');
         await page.screenshot({ path: 'test-results/siege-miss.png' });
       }
     }
     const result = page.getByTestId('result-lose');
-    await expect(result).toBeVisible({ timeout: 15_000 });
+    await expect(result).toBeVisible({ timeout: FLIGHT_TIMEOUT_MS });
     await expect(result.locator('.hint')).toBeVisible();
     expect((await readSave(page)).levels.siege).toMatchObject({ completed: false });
     // Retrying starts a fresh match at once.

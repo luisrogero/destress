@@ -1,6 +1,6 @@
 import { devices, type Page } from '@playwright/test';
 import { expect, readSave, test } from './fixtures';
-import { dragShot, mousePointer, playSolution, touchPointer, type Pointer } from './siege-helpers';
+import { dragShot, FLIGHT_TIMEOUT_MS, mousePointer, playSolution, touchPointer, type Pointer } from './siege-helpers';
 import { t } from '../src/i18n/es';
 
 /**
@@ -138,7 +138,7 @@ async function fullJourney(page: Page, pointer: Pointer) {
   await openFree('siege');
   await expect(page.locator('[data-hud="shots"]')).toHaveText('∞');
   await dragShot(page, { projectile: 'stone', angleDeg: 20, power: 0.25 }, pointer);
-  await expect(page.locator('.siege')).toHaveAttribute('data-phase', 'aiming', { timeout: 15_000 });
+  await expect(page.locator('.siege')).toHaveAttribute('data-phase', 'aiming', { timeout: FLIGHT_TIMEOUT_MS });
   await expect(page.locator('[data-hud="shots"]')).toHaveText('∞');
   await backHome();
 

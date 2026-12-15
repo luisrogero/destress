@@ -242,12 +242,48 @@ completar **todos** los niveles registrados. Quien terminó la versión 1.0
 conserva las felicitaciones y el modo libre de Asedio, Oficina y Reacción
 (`CONFIG.legacyGames`), y tiene el nivel 4 disponible en cuanto sea jugable.
 
+## Kit compartido de materiales (`src/engine/kit/`)
+
+Siete materiales (piedra, madera, vidrio, metal, plástico, fruta y agua) que
+cualquier juego puede usar, con física, aspecto, partículas y sonido.
+
+- **Física separada del dibujo.** `KitSim` (`sim.ts`) es una simulación Matter
+  sin Phaser: `add(material, x, y, forma)`, `addStatic`, `strike`, `push`,
+  `step(dt)` y `drainEvents()` (golpes y roturas con su fuerza). Se puede probar
+  en Vitest sin navegador (`kit.test.ts`).
+- **Dibujo.** `KitStage` (`stage.ts`) dibuja cada cuerpo de la simulación con su
+  aspecto procedural (color, veta, brillo, desgaste y variantes por semilla),
+  sombra suave, luz direccional y partículas de impacto y rotura según la
+  fuerza. Se llama a `stage.update(dt)` una vez por cuadro, después de
+  `sim.step`. `setView(cuerpo, vista)` cambia la vista de un cuerpo y
+  `setQuality(calidad)` lo redibuja todo; ninguno toca la simulación.
+  `depthLayer(scene, distancia)` crea capas de fondo con paralaje.
+- **Calidad.** `CONFIG.kit.quality` (baja, media, alta) solo cambia el detalle
+  de las texturas, las partículas (con tope), las sombras y las luces. La física
+  es la misma en las tres.
+- **Agua.** No es un fluido: superficie animada con ondas, salpicaduras, gotas
+  y sonido.
+- **Sonido.** `MATERIAL_SOUNDS` (`materials.ts`) es el manifiesto de golpes y
+  roturas de cada material, con variantes, en el formato de `RecordedSound`. El
+  juego pasa a `KitStage` una función `sound(nombre, volumen)` que los
+  reproduce.
+- **Galería (solo en la build de pruebas):** `#/kit/<low|medium|high>` muestra
+  los siete materiales en reposo, golpeados y rotos (`e2e/kit.spec.ts`).
+
+Los materiales y efectos anteriores (`src/engine/materials.ts`) siguen como
+estaban para Asedio, Oficina y Reacción.
+
 ## Procedencia de los recursos
 
 - **Gráficos:** originales, dibujados con código (formas vectoriales de Phaser y
   SVG en línea). No hay imágenes externas.
-- **Sonidos y música:** originales, sintetizados en el navegador con Web Audio. No
-  hay archivos de audio.
+- **Sonidos y música:** originales, sintetizados en el navegador con Web Audio,
+  salvo los golpes y roturas del kit de materiales.
+- **Sonidos de materiales** (`src/assets/shared/materials/`): grabaciones CC0
+  de OpenGameArt (packs de rubberduck, «Lego bricks» de zq y «Squish Sounds
+  Effects» de EZduzziteh). Cada archivo tiene su origen, autor, enlace y
+  licencia en `src/assets/credits.json`. Se procesaron a mono, recortadas, con
+  fundido y normalizadas, y se comprimieron a MP3 de 96 kbps.
 - **Textos:** originales.
 - **Tipografías:** Inter y Outfit (licencia SIL Open Font License 1.1), instaladas
   con npm (`@fontsource-variable/*`) y servidas desde el propio sitio. Son las

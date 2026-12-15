@@ -91,15 +91,23 @@ export function PlayScreen({ game, assists, options, env, audio, onResult, onEna
 
   useEffect(() => unmountGame, [unmountGame]);
 
+  // Its recorded sounds are downloaded on entering and released on leaving.
+  useEffect(() => {
+    audio.load(game.sounds ?? {});
+    return () => audio.unload();
+  }, [audio, game]);
+
   const pause = useCallback(() => {
     if (phaseRef.current !== 'playing') return;
     instanceRef.current?.pause();
+    audio.setPaused(true);
     setPhase('paused');
-  }, [setPhase]);
+  }, [setPhase, audio]);
 
   const resume = () => {
     if (phaseRef.current !== 'paused') return;
     instanceRef.current?.resume();
+    audio.setPaused(false);
     setPhase('playing');
   };
 
@@ -107,6 +115,7 @@ export function PlayScreen({ game, assists, options, env, audio, onResult, onEna
     if (!instanceRef.current) return;
     setOutcome(null);
     instanceRef.current.restart();
+    audio.setPaused(false);
     setPhase('playing');
   };
 

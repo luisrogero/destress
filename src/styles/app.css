@@ -665,6 +665,7 @@ p {
 .field-group {
   display: grid;
   gap: 12px;
+  min-width: 0;
   margin: 16px 0 0;
   padding: 16px;
   border: 1px solid rgb(255 255 255 / 8%);
@@ -732,6 +733,12 @@ p {
   min-width: 0;
   height: var(--touch);
   accent-color: var(--mint);
+}
+
+.field-hint {
+  margin: -8px 0 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
 }
 
 .range output {

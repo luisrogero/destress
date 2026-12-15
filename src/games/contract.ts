@@ -67,8 +67,9 @@ export type GameEnvironment = {
 
 export type GraphicsQuality = 'low' | 'medium' | 'high';
 
+/** Plays a synthesised sound (src/audio/sounds.ts) or one of the game's recorded `sounds`. */
 export type SoundPlayer = {
-  play(name: SoundName, options?: { step?: number; volume?: number }): void;
+  play(name: SoundName | (string & {}), options?: { step?: number; volume?: number }): void;
 };
 
 export type GameContext = {
@@ -102,7 +103,7 @@ export type GameCategory = 'destruction' | 'relaxation' | 'precision' | 'logic' 
 
 export type SoundChannel = 'effects' | 'ambience' | 'music';
 
-/** A recorded sound: one of `files` (under src/assets/) is picked on each play. */
+/** A recorded sound: one of `files` (under src/assets/) is picked on each play. Ambience sounds loop until pause or exit. */
 export type RecordedSound = {
   files: readonly string[];
   channel: SoundChannel;

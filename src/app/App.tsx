@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { AudioEngine, type AudioSettings } from '../audio/AudioEngine';
+import { AudioEngine } from '../audio/AudioEngine';
 import { CONFIG } from '../config';
 import { isPlayable } from '../games/contract';
 import { registry, testGames } from '../games/registry';
@@ -30,6 +30,7 @@ import { HomeScreen } from './HomeScreen';
 import { PlayScreen, type ResultInfo } from './PlayScreen';
 import { SettingsDialog } from './SettingsDialog';
 import { StatsScreen } from './StatsScreen';
+import { TEST_GAME } from './testGame';
 import { Icon, Logo, Modal } from './ui';
 
 type Route =
@@ -70,9 +71,6 @@ const subscribeMotion = (cb: () => void) => {
   return () => mq.removeEventListener('change', cb);
 };
 
-// Until the settings dialog is redesigned, the audio engine only knows one volume, mute and music on/off.
-const audioSettings = (s: Settings): AudioSettings => ({ muted: s.silent, volume: s.masterVolume, music: s.musicVolume > 0 });
-
 export function App() {
   const [storage] = useState(getBrowserStorage);
   const [initial] = useState(() => loadSave(storage));
@@ -80,7 +78,7 @@ export function App() {
   const [persistent, setPersistent] = useState(initial.persistent);
   const saveRef = useRef(save);
   saveRef.current = save;
-  const [audio] = useState(() => new AudioEngine(audioSettings(initial.data.settings)));
+  const [audio] = useState(() => new AudioEngine(initial.data.settings));
   const [dialog, setDialog] = useState<'help' | 'settings' | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [freeLimits, setFreeLimits] = useState<FreeLimits>({ timeLimit: true, attemptLimit: true });
@@ -101,7 +99,7 @@ export function App() {
     if (persistent && !writeSave(storage, save)) setPersistent(false);
   }, [storage, save, persistent]);
 
-  useEffect(() => audio.configure(audioSettings(save.settings)), [audio, save.settings]);
+  useEffect(() => audio.configure(save.settings), [audio, save.settings]);
 
   useEffect(() => {
     document.documentElement.dataset.motion = reducedMotion ? 'reduced' : 'full';
@@ -129,16 +127,23 @@ export function App() {
   // are no longer part of the journey: only their address, for whoever
   // completed the three original games.
   const freeGames = freeModeGames(games, save);
-  // Test build only: a test game opens by its address, outside the challenge.
+  // Test build only, outside the challenge: the test games open by their
+  // address (#/play/<id>), and the sound test game by free play (#/free/<id>).
   const testGame =
-    import.meta.env.VITE_TEST_MODE === 'true' && route.name === 'play' ? testGames.get(route.id) : undefined;
+    import.meta.env.VITE_TEST_MODE !== 'true'
+      ? undefined
+      : route.name === 'play'
+        ? testGames.get(route.id)
+        : route.name === 'free-play' && route.id === TEST_GAME.id
+          ? TEST_GAME
+          : undefined;
   const freeOpen = freeGames.length > 0;
   const congratsOpen = CONFIG.legacyGames.every((id) => getLevel(save, id).completed);
   const blocked =
     route.name === 'play'
       ? !testGame && !canStart(games, save, route.id)
       : route.name === 'free-play'
-        ? !freeGames.some((g) => g.id === route.id)
+        ? !testGame && !freeGames.some((g) => g.id === route.id)
         : (route.name === 'free' && !freeOpen) || (route.name === 'congrats' && !congratsOpen);
   const blockedNotice = route.name === 'play' ? t.app.lockedLevel : t.free.lockedNotice;
   useEffect(() => {

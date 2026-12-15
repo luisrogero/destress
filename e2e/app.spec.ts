@@ -399,20 +399,25 @@ test.describe('sound and settings', () => {
     await page.getByRole('button', { name: 'Ajustes' }).click();
     expect(await page.evaluate(() => window.__probe.audioContexts)).toBe(1);
     const dialog = page.getByRole('dialog', { name: 'Ajustes' });
-    await dialog.getByLabel('Silenciar todo').check();
-    await dialog.getByLabel('Volumen').fill('30');
-    await dialog.getByLabel('Música ambiental').check();
+    await dialog.getByLabel('Modo silencioso').check();
+    await dialog.getByLabel('Volumen general').fill('30');
+    await dialog.getByLabel('Música').fill('50');
+    await dialog.getByLabel('Efectos').fill('40');
+    await dialog.getByLabel('Ambiente').fill('20');
     await dialog.getByLabel('Movimiento reducido').selectOption('on');
     await dialog.getByLabel('Sacudida de pantalla').uncheck();
     await dialog.getByLabel('Calidad gráfica').selectOption('high');
+    await expect(dialog.getByText(t.settings.graphicsQualityHints.high)).toBeVisible();
 
     await page.reload();
     expect(await page.evaluate(() => window.__probe.audioContexts)).toBe(0);
     await expect(page.getByRole('button', { name: 'Activar sonido' })).toBeVisible();
     await page.getByRole('button', { name: 'Ajustes' }).click();
-    await expect(dialog.getByLabel('Silenciar todo')).toBeChecked();
-    await expect(dialog.getByLabel('Volumen')).toHaveValue('30');
-    await expect(dialog.getByLabel('Música ambiental')).toBeChecked();
+    await expect(dialog.getByLabel('Modo silencioso')).toBeChecked();
+    await expect(dialog.getByLabel('Volumen general')).toHaveValue('30');
+    await expect(dialog.getByLabel('Música')).toHaveValue('50');
+    await expect(dialog.getByLabel('Efectos')).toHaveValue('40');
+    await expect(dialog.getByLabel('Ambiente')).toHaveValue('20');
     await expect(dialog.getByLabel('Movimiento reducido')).toHaveValue('on');
     await expect(dialog.getByLabel('Sacudida de pantalla')).not.toBeChecked();
     await expect(dialog.getByLabel('Calidad gráfica')).toHaveValue('high');
@@ -422,13 +427,68 @@ test.describe('sound and settings', () => {
     await page.getByRole('button', { name: 'Activar sonido' }).click();
     await expect(page.getByRole('button', { name: 'Silenciar sonido' })).toBeVisible();
     const { settings } = await readSave(page);
-    expect(settings).toMatchObject({ silent: false, masterVolume: 0.3, graphicsQuality: 'high' });
-    expect(settings.musicVolume).toBeGreaterThan(0);
+    expect(settings).toEqual({
+      silent: false,
+      masterVolume: 0.3,
+      musicVolume: 0.5,
+      effectsVolume: 0.4,
+      ambienceVolume: 0.2,
+      graphicsQuality: 'high',
+      reducedMotion: true,
+      screenShake: false,
+    });
+    await page.getByRole('button', { name: 'Silenciar sonido' }).click();
+    expect((await readSave(page)).settings).toMatchObject({ silent: true, masterVolume: 0.3, effectsVolume: 0.4 });
 
     // The graphics quality reaches the game in its environment.
     await page.goto('./#/play/siege');
     await startLevel(page);
     expect(await page.evaluate(() => window.__destressTest!.env())).toMatchObject({ graphicsQuality: 'high' });
+  });
+
+  test('a migrated 1.0 save keeps its volume and its mute', async ({ page }) => {
+    await seedSave(page, { ...V1_FINISHED, settings: { ...V1_FINISHED.settings, muted: true, volume: 0.4 } });
+    await expect(page.getByRole('button', { name: 'Activar sonido' })).toBeVisible();
+    await page.getByRole('button', { name: 'Ajustes' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Ajustes' });
+    await expect(dialog.getByLabel('Modo silencioso')).toBeChecked();
+    await expect(dialog.getByLabel('Volumen general')).toHaveValue('40');
+  });
+
+  test('a game downloads only its recorded sounds; the home downloads none', async ({ page }) => {
+    const audio: string[] = [];
+    page.on('request', (r) => {
+      if (/\.(wav|mp3|m4a)$/.test(r.url())) audio.push(new URL(r.url()).pathname.split('/').pop()!);
+    });
+    await page.goto('./');
+    await page.getByRole('button', { name: 'Ajustes' }).click();
+    await page.getByRole('button', { name: 'Cerrar' }).click();
+    await page.waitForTimeout(500);
+    expect(audio).toEqual([]);
+
+    await page.goto('./#/free/sound-test');
+    await page.getByRole('button', { name: '¡A jugar!' }).click();
+    await expect(page.getByRole('button', { name: 'Pausar', exact: true })).toBeEnabled();
+    await page.getByTestId('stage').click();
+    await expect.poll(() => [...audio].sort()).toEqual([expect.stringMatching(/^tap-[\w-]+\.wav$/), expect.stringMatching(/^wind-[\w-]+\.wav$/)]);
+    expect(audio).toHaveLength(2);
+  });
+
+  test('a recorded file that is not found leaves the game playable and the console clean', async ({ page, consoleErrors }) => {
+    await page.route(/\/tap-[\w-]+\.wav$/, (route) => route.fulfill({ status: 404 }));
+    await page.goto('./#/free/sound-test');
+    await page.getByRole('button', { name: '¡A jugar!' }).click();
+    await expect(page.getByRole('button', { name: 'Pausar', exact: true })).toBeEnabled();
+    await page.getByTestId('stage').click();
+    await page.getByRole('button', { name: 'Pausar', exact: true }).click();
+    await page.getByRole('dialog', { name: 'En pausa' }).getByRole('button', { name: 'Reanudar' }).click();
+    await page.getByTestId('stage').click();
+    await finishWith(page, 'win');
+    await expect(page.getByTestId('result-win')).toBeVisible();
+    // The browser's own network log of the 404 is not an app error: drop only that line.
+    const notFound = consoleErrors.findIndex((e) => e.includes('404'));
+    expect(notFound).toBeGreaterThanOrEqual(0);
+    consoleErrors.splice(notFound, 1);
   });
 
   test('reduced motion follows the system by default', async ({ page }) => {

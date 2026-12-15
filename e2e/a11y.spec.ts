@@ -80,3 +80,19 @@ test('menu screens pass the automatic accessibility check', async ({ page }) => 
   await expect(page.getByTestId('status-siege')).toHaveText('Completado');
   await check(page, 'home with progress');
 });
+
+test('the settings dialog fits a 360 px wide screen and passes the check there', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Ajustes' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Ajustes' });
+  await expect(dialog).toBeVisible();
+  const fits = await dialog.evaluate((d) => {
+    const box = d.getBoundingClientRect();
+    return d.scrollWidth <= d.clientWidth && box.left >= 0 && box.right <= window.innerWidth;
+  });
+  expect(fits).toBe(true);
+  await page.screenshot({ path: test.info().outputPath('settings-360.png'), fullPage: true });
+  await check(page, 'settings at 360 px');
+});

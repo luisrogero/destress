@@ -18,6 +18,12 @@ export const CONFIG = {
   },
   graphics: {
     defaultQuality: 'medium',
+    /** Three.js games by graphics quality: device pixel ratio cap, shadows and antialias. */
+    three: {
+      low: { maxPixelRatio: 1, shadows: false, antialias: false },
+      medium: { maxPixelRatio: 1.5, shadows: true, antialias: false },
+      high: { maxPixelRatio: 2, shadows: true, antialias: true },
+    },
   },
   /** External resources (src/assets/<game id>/ and src/assets/shared/), checked by src/assets/assets.test.ts. */
   assets: {

@@ -66,6 +66,7 @@ Qué cubren:
 | `e2e/siege.spec.ts`, `office.spec.ts`, `chain.spec.ts` | Cada juego real: ganar con entrada real, perder (pantalla de derrota con pista) y reintentar de inmediato. |
 | `e2e/a11y.spec.ts` | Inicio, ajustes, instrucciones, logros, modo libre y felicitaciones pasan las reglas WCAG 2.1 A/AA de axe-core (contraste, nombres accesibles, ARIA…) y muestran el foco al recorrerlas con Tab. |
 | `e2e/app.spec.ts` | Menús, progreso, pausa, sonido, ajustes, almacenamiento dañado o bloqueado, fugas de memoria, tamaños de pantalla, logros, felicitaciones, modo libre y presupuesto de carga. |
+| `e2e/engines.spec.ts` | El adaptador de motor con un juego de prueba en Three.js que solo existe en el build de pruebas (`#/play/three-test`): ciclo de vida completo desde la pantalla de juego común, velocidad real con paso fijo, 10 entradas y salidas de ese juego y de Asedio sin motores, contextos WebGL ni recursos pendientes, y que el inicio no descargue ningún motor ni juego (ni un juego en Phaser descargue Three.js). |
 | `src/**/*.test.ts` | Lógica pura: progreso y guardado, logros, simulaciones de los tres juegos, motor de paso fijo, audio, registro de juegos y la guía para añadir un minijuego (`src/games/newGame.test.ts`). |
 
 ## Despliegue (GitHub Pages)
@@ -101,7 +102,7 @@ src/
 │   ├── siege/            Asedio medieval (config.ts con todos sus valores de dificultad)
 │   ├── office/           Oficina en crisis (config.ts)
 │   └── chain/            Reacción en cadena (config.ts)
-├── engine/               Utilidades de Phaser compartidas: paso fijo, reloj activo, materiales, efectos
+├── engine/               Motores compartidos: Phaser (phaser.ts), Three.js (three.ts), registro de recursos (resources.ts), paso fijo, reloj activo, materiales, efectos
 ├── progress/             Guardado versionado en localStorage, progreso y logros (lógica pura)
 ├── audio/                Motor de audio y catálogo de sonidos sintetizados
 ├── i18n/es.ts            Todos los textos de la interfaz
@@ -123,7 +124,8 @@ carpeta, nadie sabe cómo se juega cada juego.
 | --- | --- |
 | TypeScript 7.0, React 19.3, Vite 8.4 | Tipado estricto, menús declarativos y un build rápido con división de código. |
 | Phaser 4.3 con Matter.js | Física 2D real (bloques, péndulos, impactos) y render WebGL/Canvas listo para móvil. |
-| Motor de juego cargado bajo demanda | La pantalla de inicio carga rápido: el motor solo se descarga al entrar a un nivel. |
+| Motor de juego cargado bajo demanda | La pantalla de inicio carga rápido: el motor solo se descarga al entrar a un nivel. Phaser y Three.js van cada uno en su propio archivo (`src/build.test.ts` lo comprueba sobre la salida del build). |
+| Three.js solo para el 3D real, sin motor de física 3D | Solo Agujero negro será 3D; ningún juego en Phaser descarga Three.js. |
 | Paso de física fijo (1/60 s) y reloj de tiempo activo | La misma entrada da el mismo resultado; las pausas no cuentan como tiempo jugado. |
 | Navegación por *hash* y `base: './'` | Funciona en GitHub Pages en una subruta sin reglas de servidor. |
 | Guardado versionado en `localStorage` | Sin servidor ni cuentas; los datos dañados se reparan campo a campo y se conservan los válidos. Antes de reescribir un guardado (por ejemplo, al migrar el de la 1.0) se copia el texto original una sola vez en `destress:save:backup`, que nunca se borra. Si el almacenamiento está bloqueado, se avisa y se puede jugar igual. |
@@ -152,7 +154,7 @@ estos pasos con un juego mínimo de ejemplo y lo comprueba.
 
    const game: GameModule = {
      async init(ctx) {
-       // Dibujá el juego dentro de ctx.container (con Phaser: createEngine de ../../engine/phaser).
+       // Dibujá el juego dentro de ctx.container con Phaser o con Three.js (ver «Motor», abajo).
        let finished = false;
        const instance = {
          start() { finished = false; /* arrancar reloj y simulación */ },
@@ -164,7 +166,7 @@ estos pasos con un juego mínimo de ejemplo y lo comprueba.
            finished = true;
            ctx.onFinish(result); // una sola vez por partida
          },
-         destroy() { /* liberar motor, listeners, timers y DOM */ },
+         destroy() { /* liberar TODO: motor, escenas, texturas, listeners, timers y DOM */ },
        };
        return instance;
      },
@@ -181,6 +183,35 @@ estos pasos con un juego mínimo de ejemplo y lo comprueba.
    llamá a `ctx.onFinish` con `outcome`, `score`, `stars` (1–3 al ganar, 0 al
    perder), `activeTimeMs` (sin pausas), `hint` opcional para la derrota y `stats`.
    Poné todos los valores de dificultad en un `config.ts` dentro de la carpeta.
+
+   **Motor: Phaser o Three.js.** Un juego usa uno de los dos (`engine` en el
+   registro, paso 3). Importá el motor solo desde la carpeta del juego: así se
+   descarga al entrar al juego y nunca en el inicio.
+
+   - **Phaser (2D, con Matter):** `createEngine` de `src/engine/phaser.ts` con
+     una escena que extienda `FixedStepScene` (la lógica va en `fixedUpdate`).
+     Pausá y reanudá con `game.pause()`/`game.resume()` y liberalo con
+     `game.destroy(true)`.
+   - **Three.js (3D real, sin motor de física 3D):** `createThreeEngine` de
+     `src/engine/three.ts` crea el renderer dentro de un elemento tuyo, escala
+     la vista como los juegos en Phaser (encaja y centra, con la proporción de
+     `width`/`height`) y avanza `fixedUpdate` con el mismo paso fijo. Llamá a
+     `engine.resume()` en `start()`/`resume()` y a `engine.pause()` en
+     `pause()`/`finish()`. Resolución, sombras y antialias siguen
+     `ctx.env.graphicsQuality` (valores en `CONFIG.graphics.three`).
+     `src/games/threeTest/` es un ejemplo completo.
+
+   **Regla: `destroy()` libera todo lo que creó el juego.** Lo más simple es
+   un `GameResources` (`src/engine/resources.ts`), que sirve con los dos
+   motores: registrá con `resources.add(...)` texturas, geometrías, materiales
+   y render targets de Three.js u objetos de Phaser; usá `resources.listen(...)`
+   en lugar de `addEventListener`, `resources.timeout`/`interval` en lugar de
+   `setTimeout`/`setInterval`, y `resources.onRelease(fn)` para cualquier otra
+   cosa (por ejemplo, quitar tu elemento del DOM). Con Three.js,
+   `createThreeEngine` ya registra el renderer y su contexto WebGL, el bucle y
+   todo lo que esté en la escena. En `destroy()` basta con
+   `resources.dispose()`. Las pruebas de navegación fallan si tras salir queda
+   un motor, un contexto WebGL, un recurso registrado, un listener o un timer.
 
 2. **Añade sus textos** en `src/i18n/es.ts`, dentro de `games`: `title`,
    `tagline` e `instructions` (pasos cortos con un icono de los existentes). Un

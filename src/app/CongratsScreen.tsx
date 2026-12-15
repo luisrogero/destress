@@ -14,7 +14,8 @@ type Props = {
   save: SaveData;
   audio: AudioEngine;
   onReplay(): void;
-  onFree(): void;
+  /** Only while free mode is open. */
+  onFree?: () => void;
   onHome(): void;
 };
 
@@ -120,9 +121,11 @@ export function CongratsScreen({ games, save, audio, onReplay, onFree, onHome }:
         <button className="btn btn-secondary btn-lg" onClick={onReplay}>
           <Icon name="restart" /> {t.congrats.replay}
         </button>
-        <button className="btn btn-secondary btn-lg" onClick={onFree}>
-          <Icon name="play" filled /> {t.congrats.free}
-        </button>
+        {onFree && (
+          <button className="btn btn-secondary btn-lg" onClick={onFree}>
+            <Icon name="play" filled /> {t.congrats.free}
+          </button>
+        )}
         <button className="btn btn-ghost btn-lg" onClick={onHome}>
           <Icon name="home" /> {t.congrats.home}
         </button>

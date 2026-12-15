@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { AudioEngine } from '../audio/AudioEngine';
-import type { GameEnvironment, GameInstance, GameResult, GameStartOptions, PlayableGame } from '../games/contract';
+import type { GameAssist, GameEnvironment, GameInstance, GameResult, GameStartOptions, PlayableGame } from '../games/contract';
 import { t } from '../i18n/es';
 import type { AchievementId } from '../progress/achievements';
 import type { MatchRecord } from '../progress/progression';
 import { setTestGame } from './testHook';
 import { Icon, Modal } from './ui';
 
-export type ResultInfo = { newRecord: boolean; offerAssist: boolean; unlocked: AchievementId[] };
+export type ResultInfo = { newRecord: boolean; assistOffer: GameAssist | undefined; unlocked: AchievementId[] };
 
 type Props = {
   game: PlayableGame;
@@ -34,6 +34,8 @@ const pick = <T,>(items: readonly T[]) => items[Math.floor(Math.random() * items
 export function PlayScreen({ game, assists, options, env, audio, onResult, onEnableAssist, onContinue, onMenu }: Props) {
   const [phase, setPhaseState] = useState<Phase>('instructions');
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  /** Assist on offer: a discreet message over the match; nothing changes until it is accepted. */
+  const [offer, setOffer] = useState<GameAssist | undefined>(undefined);
   const phaseRef = useRef<Phase>('instructions');
   const stageRef = useRef<HTMLDivElement>(null);
   const instanceRef = useRef<GameInstance | null>(null);
@@ -57,6 +59,7 @@ export function PlayScreen({ game, assists, options, env, audio, onResult, onEna
     const info = onResult({ gameId: game.id, mode: options.mode, result });
     audio.play(result.outcome === 'win' ? 'victory' : 'defeat');
     setOutcome({ ...info, result, message: pick(t.play.loseMessages) });
+    setOffer(info.assistOffer);
     setPhase('result');
   };
   const finishRef = useRef(handleFinish);
@@ -151,6 +154,7 @@ export function PlayScreen({ game, assists, options, env, audio, onResult, onEna
           {game.title}
           {assists.length > 0 && <span className="badge">{t.play.assistOn}</span>}
           {options.mode === 'free' && <span className="badge">{t.free.badge}</span>}
+          {options.mode === 'quick' && <span className="badge">{t.quick.badge}</span>}
         </h1>
         <button
           className="btn btn-icon"
@@ -165,6 +169,31 @@ export function PlayScreen({ game, assists, options, env, audio, onResult, onEna
           <Icon name="restart" />
         </button>
       </header>
+
+      {offer && phase !== 'result' && (
+        <aside className="assist-offer" aria-label={t.play.assistOffer} data-testid="assist-offer">
+          <p>
+            <Icon name="assist" /> <strong>{t.play.assistOffer}</strong> {t.assists[offer.id]}
+            {offer.changesConditions && <> {t.play.assistApart}</>}
+          </p>
+          <div className="assist-actions">
+            <button className="btn btn-ghost" onClick={() => setOffer(undefined)}>
+              {t.play.assistDecline}
+            </button>
+            <button
+              className="btn btn-secondary"
+              onClick={() => {
+                const on = onEnableAssist();
+                setOffer(undefined);
+                setOutcome(null);
+                void mountGame(on);
+              }}
+            >
+              <Icon name="assist" /> {t.play.assistEnable}
+            </button>
+          </div>
+        </aside>
+      )}
 
       <div className="stage" ref={stageRef} data-testid="stage">
         {phase === 'loading' && <p className="stage-loading">{t.play.loading}</p>}
@@ -250,21 +279,6 @@ export function PlayScreen({ game, assists, options, env, audio, onResult, onEna
               </p>
             )}
             <AchievementNotice ids={outcome.unlocked} />
-            {outcome.offerAssist && (
-              <div className="assist-offer">
-                <p>{t.play.assistOffer}</p>
-                <button
-                  className="btn btn-secondary"
-                  onClick={() => {
-                    const on = onEnableAssist();
-                    setOutcome(null);
-                    void mountGame(on);
-                  }}
-                >
-                  <Icon name="assist" /> {t.play.assistEnable}
-                </button>
-              </div>
-            )}
             <div className="modal-actions">
               <button className="btn btn-ghost" onClick={onMenu}>
                 <Icon name="home" /> {t.play.menu}

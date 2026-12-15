@@ -53,6 +53,11 @@ test.describe('Reacción en cadena', () => {
     const result = page.getByTestId('result-lose');
     await expect(result).toBeVisible();
     await expect(result.getByText(/péndulo/)).toBeVisible();
+    // Retrying brings back the initial scene at once.
+    await result.getByRole('button', { name: 'Reintentar' }).click();
+    await expect(result).toBeHidden();
+    await expect(page.getByTestId('chain-actions')).toHaveText('Acciones restantes: 3');
+    await expect(page.getByRole('button', { name: 'Soltar el péndulo' })).toBeEnabled();
   });
 
   test('restart during the reaction brings back the initial scene at once', async ({ page }) => {

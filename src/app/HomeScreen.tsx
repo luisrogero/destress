@@ -93,7 +93,7 @@ export function HomeScreen({ games, save, canContinue, allDone, onStart, onConti
                   </p>
                   {status === 'completed' && (
                     <p className="card-best">
-                      <span className="stars-inline" aria-label={t.play.stars(level.bestStars)}>
+                      <span className="stars-inline" role="img" aria-label={t.play.stars(level.bestStars)}>
                         {[1, 2, 3].map((n) => (
                           <Icon key={n} name="star" filled={n <= level.bestStars} />
                         ))}

@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { gzipSync } from 'node:zlib';
 import { expect, finishWith, readSave, startLevel, test } from './fixtures';
 import { t } from '../src/i18n/es';
 import { keyboardShot, playSolution } from './siege-helpers';
@@ -34,6 +35,10 @@ test.describe('home', () => {
     // The game engine is not part of the initial load.
     expect(scripts).toHaveLength(1);
     expect(scripts[0]).toMatch(/\/assets\/index-[\w-]+\.js$/);
+    // Load budget: under 200 KB of gzipped JavaScript.
+    const gzipped = gzipSync(await (await page.request.get(scripts[0]!)).body()).length;
+    test.info().annotations.push({ type: 'initial JS (gzip)', description: `${(gzipped / 1024).toFixed(1)} KB` });
+    expect(gzipped).toBeLessThan(200 * 1024);
   });
 
   test('general instructions open and close', async ({ page }) => {

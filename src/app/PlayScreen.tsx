@@ -207,7 +207,7 @@ export function PlayScreen({ game, assist, options, env, audio, onResult, onEnab
               ))}
             </div>
             <h2 className="modal-title">{t.play.win}</h2>
-            <p className="stars-big" aria-label={t.play.stars(outcome.result.stars)}>
+            <p className="stars-big" role="img" aria-label={t.play.stars(outcome.result.stars)}>
               {[1, 2, 3].map((n) => (
                 <span key={n} className={n <= outcome.result.stars ? 'on' : ''} style={{ '--i': n } as CSSProperties}>
                   <Icon name="star" filled={n <= outcome.result.stars} />

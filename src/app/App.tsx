@@ -194,12 +194,12 @@ export function App() {
   const quickGame = quickPauseGame(games, save);
 
   const routeGame =
-    testGame ?? ((route.name === 'play' || route.name === 'free-play') && !blocked ? registry.get(route.id) : undefined);
-    route.name === 'quick'
+    testGame ??
+    (route.name === 'quick'
       ? quickGame
       : (route.name === 'play' || route.name === 'free-play') && !blocked
         ? registry.get(route.id)
-        : undefined;
+        : undefined);
   const playing = routeGame && isPlayable(routeGame) ? routeGame : undefined;
   const free = route.name === 'free-play';
   const quick = route.name === 'quick';
@@ -216,16 +216,11 @@ export function App() {
         <main className="screen screen-play" key={`${route.name}-${playing.id}`}>
           <PlayScreen
             game={playing}
-            assists={free ? [] : getLevel(save, playing.id).assists}
+            assists={free || quick || testGame ? [] : getLevel(save, playing.id).assists}
             options={
               free
                 ? { mode: 'free', ...freeLimits }
-                : { mode: testGame ? 'quick' : 'challenge', timeLimit: true, attemptLimit: true }
-            assists={free || quick ? [] : getLevel(save, playing.id).assists}
-            options={
-              free
-                ? { mode: 'free', ...freeLimits }
-                : { mode: quick ? 'quick' : 'challenge', timeLimit: true, attemptLimit: true }
+                : { mode: quick || testGame ? 'quick' : 'challenge', timeLimit: true, attemptLimit: true }
             }
             env={env}
             audio={audio}

@@ -26,6 +26,10 @@ export type TestHook = {
   finish(outcome: GameResult['outcome'], overrides?: Partial<GameResult>): boolean;
   /** Live game engine instances. */
   engines(): number;
+  /** Live WebGL contexts of the game engines. */
+  webglContexts(): number;
+  /** Game resources registered and not freed yet. */
+  resources(): number;
   /** Start options the active game received. */
   options(): GameStartOptions | null;
   /** Environment the active game received. */
@@ -54,6 +58,8 @@ export function installTestHook() {
       return true;
     },
     engines: () => engineStats.live,
+    webglContexts: () => engineStats.webgl,
+    resources: () => engineStats.resources,
     options: () => activeOptions,
     env: () => activeEnv,
   };

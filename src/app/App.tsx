@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { AudioEngine, type AudioSettings } from '../audio/AudioEngine';
 import { CONFIG } from '../config';
 import { isPlayable } from '../games/contract';
-import { registry } from '../games/registry';
+import { registry, testGames } from '../games/registry';
 import { t } from '../i18n/es';
 import { unlockAchievements } from '../progress/achievements';
 import {
@@ -129,11 +129,14 @@ export function App() {
   // are no longer part of the journey: only their address, for whoever
   // completed the three original games.
   const freeGames = freeModeGames(games, save);
+  // Test build only: a test game opens by its address, outside the challenge.
+  const testGame =
+    import.meta.env.VITE_TEST_MODE === 'true' && route.name === 'play' ? testGames.get(route.id) : undefined;
   const freeOpen = freeGames.length > 0;
   const congratsOpen = CONFIG.legacyGames.every((id) => getLevel(save, id).completed);
   const blocked =
     route.name === 'play'
-      ? !canStart(games, save, route.id)
+      ? !testGame && !canStart(games, save, route.id)
       : route.name === 'free-play'
         ? !freeGames.some((g) => g.id === route.id)
         : (route.name === 'free' && !freeOpen) || (route.name === 'congrats' && !congratsOpen);
@@ -191,6 +194,7 @@ export function App() {
   const quickGame = quickPauseGame(games, save);
 
   const routeGame =
+    testGame ?? ((route.name === 'play' || route.name === 'free-play') && !blocked ? registry.get(route.id) : undefined);
     route.name === 'quick'
       ? quickGame
       : (route.name === 'play' || route.name === 'free-play') && !blocked
@@ -212,6 +216,11 @@ export function App() {
         <main className="screen screen-play" key={`${route.name}-${playing.id}`}>
           <PlayScreen
             game={playing}
+            assists={free ? [] : getLevel(save, playing.id).assists}
+            options={
+              free
+                ? { mode: 'free', ...freeLimits }
+                : { mode: testGame ? 'quick' : 'challenge', timeLimit: true, attemptLimit: true }
             assists={free || quick ? [] : getLevel(save, playing.id).assists}
             options={
               free

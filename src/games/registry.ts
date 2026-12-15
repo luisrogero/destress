@@ -133,3 +133,30 @@ export const registry = createRegistry([
     assists: [],
   },
 ]);
+
+/**
+ * Games that only exist in the e2e build: opened by their address
+ * (`#/play/<id>`) as a «Pausa rápida» match, never listed nor part of the
+ * challenge. Production builds drop them, and their modules, entirely.
+ */
+export const testGames = createRegistry(
+  import.meta.env.VITE_TEST_MODE === 'true'
+    ? [
+        {
+          id: 'three-test',
+          order: 0,
+          status: 'playable',
+          title: 'Prueba 3D',
+          tagline: 'Un cubo que gira con Three.js.',
+          instructions: [{ icon: 'star', text: 'Mirá girar el cubo.' }],
+          color: '#818cf8',
+          category: 'physics',
+          durationMin: 1,
+          difficulty: 1,
+          engine: 'three',
+          assists: [],
+          load: () => import('./threeTest').then((m) => m.default),
+        },
+      ]
+    : [],
+);

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { AudioEngine, type AudioSettings } from '../audio/AudioEngine';
 import { isPlayable } from '../games/contract';
-import { registry } from '../games/registry';
+import { registry, testGames } from '../games/registry';
 import { t } from '../i18n/es';
 import { unlockAchievements } from '../progress/achievements';
 import {
@@ -122,9 +122,12 @@ export function App() {
   // its address; nor can free mode or the congratulations before they open.
   const done = challengeFinished(games, save);
   const freeGames = freeModeGames(games, save);
+  // Test build only: a test game opens by its address, outside the challenge.
+  const testGame =
+    import.meta.env.VITE_TEST_MODE === 'true' && route.name === 'play' ? testGames.get(route.id) : undefined;
   const blocked =
     route.name === 'play'
-      ? !canStart(games, save, route.id)
+      ? !testGame && !canStart(games, save, route.id)
       : route.name === 'free-play'
         ? !freeGames.some((g) => g.id === route.id)
         : (route.name === 'free' || route.name === 'congrats') && !done;
@@ -184,7 +187,8 @@ export function App() {
     else navigate(done ? '/congrats' : '/');
   };
 
-  const routeGame = (route.name === 'play' || route.name === 'free-play') && !blocked ? registry.get(route.id) : undefined;
+  const routeGame =
+    testGame ?? ((route.name === 'play' || route.name === 'free-play') && !blocked ? registry.get(route.id) : undefined);
   const playing = routeGame && isPlayable(routeGame) ? routeGame : undefined;
   const free = route.name === 'free-play';
 
@@ -201,7 +205,11 @@ export function App() {
           <PlayScreen
             game={playing}
             assists={free ? [] : getLevel(save, playing.id).assists}
-            options={free ? { mode: 'free', ...freeLimits } : { mode: 'challenge', timeLimit: true, attemptLimit: true }}
+            options={
+              free
+                ? { mode: 'free', ...freeLimits }
+                : { mode: testGame ? 'quick' : 'challenge', timeLimit: true, attemptLimit: true }
+            }
             env={env}
             audio={audio}
             onResult={handleResult}

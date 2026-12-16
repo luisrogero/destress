@@ -26,7 +26,7 @@ describe('game registry', () => {
       ['chain', 'logic', 4, 2, 'phaser', 'playable'],
       ['pressure', 'relaxation', 2, 1, 'phaser', 'playable'],
       ['cleaning', 'relaxation', 3, 1, 'phaser', 'comingSoon'],
-      ['demolition', 'destruction', 4, 2, 'phaser', 'comingSoon'],
+      ['demolition', 'destruction', 4, 2, 'phaser', 'playable'],
       ['zen', 'precision', 3, 1, 'phaser', 'comingSoon'],
       ['blackhole', 'physics', 5, 3, 'three', 'comingSoon'],
     ]);

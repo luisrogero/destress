@@ -173,7 +173,7 @@ export function PlayScreen({ game, assists, options, env, audio, onResult, onEna
       {offer && phase !== 'result' && (
         <aside className="assist-offer" aria-label={t.play.assistOffer} data-testid="assist-offer">
           <p>
-            <Icon name="assist" /> <strong>{t.play.assistOffer}</strong> {t.assists[offer.id]}
+            <Icon name="assist" /> <strong>{t.play.assistOffer}</strong> {t.assists[`${game.id}.${offer.id}`] ?? t.assists[offer.id]}
             {offer.changesConditions && <> {t.play.assistApart}</>}
           </p>
           <div className="assist-actions">

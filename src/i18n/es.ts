@@ -216,10 +216,11 @@ export const t = {
     time: 'Tiempo jugado',
     none: '—',
   },
-  /** What each assist changes, told before it is accepted. */
+  /** What each assist changes, told before it is accepted; `<game id>.<assist id>` overrides it for one game. */
   assists: {
     extraShot: 'Un disparo más, la trayectoria completa y una pista concreta después de cada intento.',
     extraTime: '15 segundos más de partida.',
+    'demolition.extraTime': '30 segundos más de partida.',
     highlight: 'Se resalta la mejor jugada para empezar.',
   } as Record<string, string>,
   format: {
@@ -278,7 +279,15 @@ export const t = {
     },
     // Not built yet: only their names, shown as «Próximamente».
     cleaning: { title: 'Limpieza extrema' },
-    demolition: { title: 'Demolición extrema' },
+    demolition: {
+      title: 'Demolición extrema',
+      tagline: 'Una excavadora, un edificio y toda la tarde libre.',
+      instructions: [
+        { icon: 'target', text: 'Mové el dedo o el mouse: la pala lo sigue. Con ◀ ▶ (o A y D) la máquina avanza y retrocede.' },
+        { icon: 'burst', text: 'Golpes rápidos rompen más; el metal y la piedra piden velocidad.' },
+        { icon: 'star', text: 'Derribá la meta del edificio; más demolición y más tiempo de sobra, más estrellas.' },
+      ],
+    },
     zen: { title: 'Tiro zen' },
     blackhole: { title: 'Agujero negro' },
   },

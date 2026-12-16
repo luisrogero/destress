@@ -53,10 +53,10 @@ test.describe('home', () => {
     await expect(page.getByTestId('card-pressure').locator('.card-art img')).toBeVisible();
     await expect(page.getByTestId('duration-pressure')).toContainText('≈ 2 min');
     await expect(page.getByRole('button', { name: 'Jugar: Presión extrema' })).toBeDisabled();
-    // The four games not built yet are listed as «Próximamente», with nothing to play.
+    await expect(page.getByTestId('status-demolition')).toHaveText('Bloqueado');
+    // Games not built yet are listed as «Próximamente», with nothing to play.
     for (const [id, title] of [
       ['cleaning', 'Limpieza extrema'],
-      ['demolition', 'Demolición extrema'],
       ['zen', 'Tiro zen'],
       ['blackhole', 'Agujero negro'],
     ] as const) {
@@ -396,7 +396,7 @@ test.describe('quick pause, statistics and settings', () => {
   test('statistics show what the save keeps per game', async ({ page }) => {
     await seedSave(page, V1_FINISHED);
     await page.goto('./#/stats');
-    await expect(page.locator('li[data-testid^="stats-"]')).toHaveCount(4);
+    await expect(page.locator('li[data-testid^="stats-"]')).toHaveCount(5);
     const siege = page.getByTestId('stats-siege');
     await expect(siege).toContainText('3 de 3 estrellas');
     await expect(page.getByTestId('stats-best-siege')).toHaveText('1.000');
@@ -654,9 +654,9 @@ test.describe('achievements, congratulations and free mode', () => {
     await expect(entry.getByRole('button', { name: 'Modo libre' })).toBeDisabled();
     await expect(entry.getByText(t.free.locked)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Ver felicitaciones' })).toHaveCount(0);
-    for (const path of ['free', 'free/siege', 'congrats', 'play/pressure']) {
+    for (const path of ['free', 'free/siege', 'congrats', 'play/zen']) {
       await page.goto(`./#/${path}`);
-      await expect(page.getByText(path === 'play/pressure' ? t.app.lockedLevel : t.free.lockedNotice)).toBeVisible();
+      await expect(page.getByText(path === 'play/zen' ? t.app.lockedLevel : t.free.lockedNotice)).toBeVisible();
       await expect(page.getByRole('button', { name: 'Comenzar desafío' })).toBeVisible();
       await expect(page.getByTestId('stage')).toHaveCount(0);
       expect(new URL(page.url()).hash).toBe('#/');

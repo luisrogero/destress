@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../config';
-import type { GameDefinition, GameResult, PlayableGame } from '../games/contract';
+import { isPlayable, type GameDefinition, type GameResult, type PlayableGame } from '../games/contract';
 import { createRegistry, registry } from '../games/registry';
 import {
   acceptAssist,
@@ -168,14 +168,14 @@ describe('free mode and the final screen', () => {
     expect(freeModeGames(games, v1Finished).map((g) => g.id)).toEqual(['siege', 'office', 'chain']);
   });
 
-  it('a new player does not open it by completing the three playable games, only with all eight', () => {
+  it('a new player does not open it by completing the first three games, only with all eight', () => {
     let save = createInitialSave();
     for (const id of ['siege', 'office', 'chain']) save = play(save, id, win(100));
     expect(challengeFinished(games, save)).toBe(false);
     expect(freeModeGames(games, save)).toEqual([]);
     for (const g of games.slice(3)) save = play(save, g.id, win(100));
     expect(challengeFinished(games, save)).toBe(true);
-    expect(freeModeGames(games, save).map((g) => g.id)).toEqual(['siege', 'office', 'chain', 'pressure']);
+    expect(freeModeGames(games, save).map((g) => g.id)).toEqual(games.filter(isPlayable).map((g) => g.id));
   });
 
   it('a reset closes the 1.0 free mode too', () => {

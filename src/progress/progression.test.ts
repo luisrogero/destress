@@ -202,7 +202,7 @@ describe('Pausa rápida', () => {
   it('without any of the priority games, picks the unlocked one with the shortest duration', () => {
     expect(quickPauseGame(games, createInitialSave())?.id).toBe('siege');
     // Siege 3 min, office 2 min, chain 4 min.
-    expect(quickPauseGame(games, completed(games, 3))?.id).toBe('office');
+    expect(quickPauseGame(games, completed(games, 2))?.id).toBe('office');
   });
 
   it('prefers Limpieza extrema, Tiro zen and Presión extrema, in that order, when unlocked and playable', () => {
@@ -212,9 +212,9 @@ describe('Pausa rápida', () => {
     expect(quickPauseGame(all, completed(all, 8))?.id).toBe('cleaning');
     const noCleaning = withBuilt('pressure', 'zen');
     expect(quickPauseGame(noCleaning, completed(noCleaning, 8))?.id).toBe('zen');
-    // Unlocked but still «Próximamente» (Tiro zen) does not count.
-    const noZen = withBuilt('pressure');
-    expect(quickPauseGame(noZen, completed(noZen, 8))?.id).toBe('pressure');
+    // Unlocked but still «Próximamente» (Limpieza, Tiro zen) does not count: Presión extrema is built.
+    expect(quickPauseGame(games, completed(games, 3))?.id).toBe('pressure');
+    expect(quickPauseGame(games, completed(games, 8))?.id).toBe('pressure');
   });
 
   it('a quick match adds no attempts, defeats, records or challenge progress', () => {

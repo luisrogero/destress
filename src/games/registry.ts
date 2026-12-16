@@ -80,14 +80,25 @@ export const registry = createRegistry([
   {
     id: 'pressure',
     order: 4,
-    status: 'comingSoon',
+    status: 'playable',
     title: t.games.pressure.title,
+    tagline: t.games.pressure.tagline,
+    instructions: t.games.pressure.instructions,
     color: '#38bdf8',
     category: 'relaxation',
     durationMin: 2,
     difficulty: 1,
     engine: 'phaser',
+    // A plain asset URL: an import() would add a script chunk to the home.
+    image: async () => new URL('../assets/pressure/cover.webp', import.meta.url).href,
+    sounds: {
+      ...MATERIAL_SOUNDS,
+      hiss: { files: ['pressure/hiss-1.wav', 'pressure/hiss-2.wav', 'pressure/hiss-3.wav'], channel: 'effects', pitchVariation: 0.08 },
+      motor: { files: ['pressure/motor-loop.wav'], channel: 'ambience', volume: 0.5 },
+      belt: { files: ['pressure/belt-loop.wav'], channel: 'ambience', volume: 0.6 },
+    },
     assists: [],
+    load: () => import('./pressure').then((m) => m.default),
   },
   {
     id: 'cleaning',

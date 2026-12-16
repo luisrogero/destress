@@ -335,6 +335,97 @@
     "license": "CC0-1.0",
     "original": "water-splash-slime-sfx.zip → splash_07.ogg (mono, recortado, MP3 96 kbps)"
   },
+  "pressure/hiss-1.wav": {
+    "source": "OpenGameArt: «Steam release sounds»",
+    "author": "bart",
+    "url": "https://opengameart.org/content/steam-release-sounds",
+    "license": "CC0-1.0",
+    "original": "steam_hisses.zip → steam hisses - Marker #1.wav (mono 22 kHz, recortado a 1,2 s con fundido, normalizado, WAV 16 bits)"
+  },
+  "pressure/hiss-2.wav": {
+    "source": "OpenGameArt: «Steam release sounds»",
+    "author": "bart",
+    "url": "https://opengameart.org/content/steam-release-sounds",
+    "license": "CC0-1.0",
+    "original": "steam_hisses.zip → steam hisses - Marker #2.wav (mono 22 kHz, recortado a 1,2 s con fundido, normalizado, WAV 16 bits)"
+  },
+  "pressure/hiss-3.wav": {
+    "source": "OpenGameArt: «Steam release sounds»",
+    "author": "bart",
+    "url": "https://opengameart.org/content/steam-release-sounds",
+    "license": "CC0-1.0",
+    "original": "steam_hisses.zip → steam hisses - Marker #3.wav (mono 22 kHz, recortado a 1,2 s con fundido, normalizado, WAV 16 bits)"
+  },
+  "pressure/motor-loop.wav": {
+    "source": "OpenGameArt: «Generator (loop)»",
+    "author": "ycbcr",
+    "url": "https://opengameart.org/content/generator-loop",
+    "license": "CC0-1.0",
+    "original": "loop_generator_1.mp3 (mono 22 kHz, bucle de 5,3 s con fundido cruzado, normalizado, WAV 16 bits)"
+  },
+  "pressure/belt-loop.wav": {
+    "source": "OpenGameArt: «30 CC0 SFX loops»",
+    "author": "rubberduck",
+    "url": "https://opengameart.org/content/30-cc0-sfx-loops",
+    "license": "CC0-1.0",
+    "original": "sfx_loops.zip → rolling.ogg (mono 22 kHz, bucle de 1 s con fundido cruzado, normalizado, WAV 16 bits)"
+  },
+  "pressure/diamond-plate.webp": {
+    "source": "ambientCG: «Diamond Plate 001»",
+    "author": "ambientCG (Lennart Demes)",
+    "url": "https://ambientcg.com/view?id=DiamondPlate001",
+    "license": "CC0-1.0",
+    "original": "DiamondPlate001_1K-JPG_Color.jpg (reducida a 256×256, WebP)"
+  },
+  "pressure/belt-rubber.webp": {
+    "source": "ambientCG: «Rubber 004»",
+    "author": "ambientCG (Lennart Demes)",
+    "url": "https://ambientcg.com/view?id=Rubber004",
+    "license": "CC0-1.0",
+    "original": "Rubber004_1K-JPG_Color.jpg (reducida a 256×256, WebP)"
+  },
+  "pressure/cover.webp": {
+    "source": "Captura del propio juego «Presión extrema» (texturas de ambientCG, también CC0)",
+    "author": "DeStress",
+    "url": "https://luisrogero.github.io/destress/",
+    "license": "CC0-1.0",
+    "original": "Captura del juego en calidad alta, recortada a 640×306, WebP"
+  },
+  "demolition/engine-loop.mp3": {
+    "source": "OpenGameArt: «Engine loop heavy vehicle/tank»",
+    "author": "Nayckron",
+    "url": "https://opengameart.org/content/engine-loop-heavy-vehicletank",
+    "license": "CC-BY-3.0",
+    "original": "engine_heavy_loop_0.mp3 (sin cambios)"
+  },
+  "demolition/hydraulics.mp3": {
+    "source": "Freesound: «hydraulics.wav»",
+    "author": "nuckan",
+    "url": "https://freesound.org/people/nuckan/sounds/212941/",
+    "license": "CC0-1.0",
+    "original": "vista previa MP3 de Freesound, recortada (4,0–6,5 s) sin recodificar"
+  },
+  "demolition/collapse.mp3": {
+    "source": "Freesound: «Big pile of wooden debris falls»",
+    "author": "craigsmith",
+    "url": "https://freesound.org/people/craigsmith/sounds/487142/",
+    "license": "CC0-1.0",
+    "original": "vista previa MP3 de Freesound, recortada (0–6,25 s) sin recodificar"
+  },
+  "demolition/ground.webp": {
+    "source": "Poly Haven: «Brown Mud Rocks 01»",
+    "author": "Rob Tuytel",
+    "url": "https://polyhaven.com/a/brown_mud_rocks_01",
+    "license": "CC0-1.0",
+    "original": "brown_mud_rocks_01_diff_1k.jpg (reducida a 512 px, WebP)"
+  },
+  "demolition/cover.webp": {
+    "source": "Captura del propio juego: arte procedural de DeStress sobre la textura «Brown Mud Rocks 01» de Poly Haven",
+    "author": "DeStress; textura de Rob Tuytel",
+    "url": "https://polyhaven.com/a/brown_mud_rocks_01",
+    "license": "CC0-1.0",
+    "original": "captura de la escena de juego (WebP)"
+  },
   "cleaning/jet.mp3": {
     "source": "Freesound: «Pressure Washer»",
     "author": "richwise",

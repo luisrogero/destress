@@ -216,10 +216,11 @@ export const t = {
     time: 'Tiempo jugado',
     none: '—',
   },
-  /** What each assist changes, told before it is accepted. */
+  /** What each assist changes, told before it is accepted; `<game id>.<assist id>` overrides it for one game. */
   assists: {
     extraShot: 'Un disparo más, la trayectoria completa y una pista concreta después de cada intento.',
     extraTime: '15 segundos más de partida.',
+    'demolition.extraTime': '30 segundos más de partida.',
     highlight: 'Se resalta la mejor jugada para empezar.',
   } as Record<string, string>,
   format: {
@@ -267,6 +268,15 @@ export const t = {
         { icon: 'star', text: 'Menos acciones, más estrellas.' },
       ],
     },
+    pressure: {
+      title: 'Presión extrema',
+      tagline: 'Una prensa hidráulica, una cinta y todo lo que pase por debajo.',
+      instructions: [
+        { icon: 'target', text: 'Mantené pulsado, o la barra espaciadora, para bajar la prensa.' },
+        { icon: 'burst', text: 'Aplastá varios objetos de un golpe para sumar el bono de grupo.' },
+        { icon: 'star', text: 'Más puntos al terminar la cinta, más estrellas. Nunca perdés.' },
+      ],
+    },
     cleaning: {
       title: 'Limpieza extrema',
       tagline: 'Una hidrolavadora, mucha mugre y nada de apuro.',
@@ -276,9 +286,16 @@ export const t = {
         { icon: 'star', text: 'Más limpio y más rápido, más estrellas.' },
       ],
     },
+    demolition: {
+      title: 'Demolición extrema',
+      tagline: 'Una excavadora, un edificio y toda la tarde libre.',
+      instructions: [
+        { icon: 'target', text: 'Mové el dedo o el mouse: la pala lo sigue. Con ◀ ▶ (o A y D) la máquina avanza y retrocede.' },
+        { icon: 'burst', text: 'Golpes rápidos rompen más; el metal y la piedra piden velocidad.' },
+        { icon: 'star', text: 'Derribá la meta del edificio; más demolición y más tiempo de sobra, más estrellas.' },
+      ],
+    },
     // Not built yet: only their names, shown as «Próximamente».
-    pressure: { title: 'Presión extrema' },
-    demolition: { title: 'Demolición extrema' },
     zen: { title: 'Tiro zen' },
     blackhole: { title: 'Agujero negro' },
   },

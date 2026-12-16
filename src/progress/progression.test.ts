@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../config';
-import type { GameDefinition, GameResult, PlayableGame } from '../games/contract';
+import { isPlayable, type GameDefinition, type GameResult, type PlayableGame } from '../games/contract';
 import { createRegistry, registry } from '../games/registry';
 import {
   acceptAssist,
@@ -168,14 +168,14 @@ describe('free mode and the final screen', () => {
     expect(freeModeGames(games, v1Finished).map((g) => g.id)).toEqual(['siege', 'office', 'chain']);
   });
 
-  it('a new player does not open it by completing the three playable games, only with all eight', () => {
+  it('a new player does not open it by completing the first three games, only with all eight', () => {
     let save = createInitialSave();
     for (const id of ['siege', 'office', 'chain']) save = play(save, id, win(100));
     expect(challengeFinished(games, save)).toBe(false);
     expect(freeModeGames(games, save)).toEqual([]);
     for (const g of games.slice(3)) save = play(save, g.id, win(100));
     expect(challengeFinished(games, save)).toBe(true);
-    expect(freeModeGames(games, save).map((g) => g.id)).toEqual(['siege', 'office', 'chain', 'cleaning']);
+    expect(freeModeGames(games, save).map((g) => g.id)).toEqual(games.filter(isPlayable).map((g) => g.id));
   });
 
   it('a reset closes the 1.0 free mode too', () => {
@@ -202,19 +202,21 @@ describe('Pausa rápida', () => {
   it('without any of the priority games, picks the unlocked one with the shortest duration', () => {
     expect(quickPauseGame(games, createInitialSave())?.id).toBe('siege');
     // Siege 3 min, office 2 min, chain 4 min.
-    expect(quickPauseGame(games, completed(games, 3))?.id).toBe('office');
+    expect(quickPauseGame(games, completed(games, 2))?.id).toBe('office');
   });
 
   it('prefers Limpieza extrema, Tiro zen and Presión extrema, in that order, when unlocked and playable', () => {
-    const all = withBuilt('pressure', 'zen');
+    const all = withBuilt('zen');
     expect(quickPauseGame(all, completed(all, 3))?.id).toBe('pressure');
     expect(quickPauseGame(all, completed(all, 4))?.id).toBe('cleaning');
     expect(quickPauseGame(all, completed(all, 8))?.id).toBe('cleaning');
     const noCleaning = createRegistry(all.filter((g) => g.id !== 'cleaning')).list();
     expect(quickPauseGame(noCleaning, completed(noCleaning, 7))?.id).toBe('zen');
-    // Unlocked but still «Próximamente» (Tiro zen here) does not count.
-    const comingSoon = createRegistry(games.filter((g) => g.id !== 'cleaning')).list();
-    expect(quickPauseGame(comingSoon, completed(comingSoon, 7))?.id).toBe('office');
+    // Unlocked but still «Próximamente» (Tiro zen) does not count: Limpieza and Presión are built.
+    expect(quickPauseGame(games, completed(games, 3))?.id).toBe('pressure');
+    expect(quickPauseGame(games, completed(games, 8))?.id).toBe('cleaning');
+    const comingSoon = createRegistry(games.filter((g) => g.id !== 'cleaning' && g.id !== 'pressure')).list();
+    expect(quickPauseGame(comingSoon, completed(comingSoon, 6))?.id).toBe('office');
   });
 
   it('a quick match adds no attempts, defeats, records or challenge progress', () => {

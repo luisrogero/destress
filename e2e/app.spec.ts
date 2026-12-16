@@ -48,7 +48,15 @@ test.describe('home', () => {
     await expect(page.getByTestId('status-office').locator('svg')).toHaveCount(1);
     await expect(page.getByRole('button', { name: 'Jugar: Oficina en crisis' })).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Jugar: Asedio medieval' })).toBeEnabled();
-    // The games not built yet are listed as «Próximamente», with nothing to play.
+    // Levels 4 to 6 are playable: locked, with their cover image, duration and difficulty.
+    await expect(page.getByTestId('status-pressure')).toHaveText('Bloqueado');
+    await expect(page.getByTestId('card-pressure').locator('.card-art img')).toBeVisible();
+    await expect(page.getByTestId('duration-pressure')).toContainText('≈ 2 min');
+    await expect(page.getByRole('button', { name: 'Jugar: Presión extrema' })).toBeDisabled();
+    await expect(page.getByTestId('status-cleaning')).toHaveText('Bloqueado');
+    await expect(page.getByTestId('card-cleaning').locator('.card-art img')).toBeVisible();
+    await expect(page.getByTestId('status-demolition')).toHaveText('Bloqueado');
+    // Games not built yet are listed as «Próximamente», with nothing to play.
     for (const [id, title] of [
       ['zen', 'Tiro zen'],
       ['blackhole', 'Agujero negro'],
@@ -193,17 +201,19 @@ test.describe('playing', () => {
     await expect(page.getByTestId('stats-best-siege')).toHaveText('—');
   });
 
-  test('completing the three 1.0 levels returns home when the next level is not built yet', async ({ page }) => {
+  test('completing the six playable levels returns home: level 7 is next but «Próximamente»', async ({ page }) => {
     await page.goto('./');
     await page.getByRole('button', { name: 'Comenzar desafío' }).click();
-    for (const title of ['Asedio medieval', 'Oficina en crisis', 'Reacción en cadena']) {
+    for (const title of ['Asedio medieval', 'Oficina en crisis', 'Reacción en cadena', 'Presión extrema', 'Limpieza extrema', 'Demolición extrema']) {
       await expect(page.getByRole('heading', { name: title, level: 2 })).toBeVisible();
       await startLevel(page);
       await finishWith(page, 'win');
       await page.getByTestId('result-win').getByRole('button', { name: 'Continuar' }).click();
     }
     await expect(page).toHaveURL(/#\/$/);
-    await expect(page.getByText('3 de 8 niveles completados')).toBeVisible();
+    await expect(page.getByText('6 de 8 niveles completados')).toBeVisible();
+    await expect(page.getByTestId('status-demolition')).toHaveText('Completado');
+    await expect(page.getByTestId('status-zen')).toHaveText('Próximamente');
     await expect(page.getByTestId('free-mode-entry').getByRole('button', { name: 'Modo libre' })).toBeDisabled();
     // Nothing left to continue with, and the 1.0 congratulations are no longer on the way.
     await expect(page.getByRole('button', { name: 'Continuar jugando' })).toHaveCount(0);
@@ -347,11 +357,22 @@ test.describe('quick pause, statistics and settings', () => {
     await expect(page.getByTestId('status-siege')).toHaveText('Disponible');
   });
 
-  test('with the 1.0 games completed, «Pausa rápida» picks the shortest unlocked one', async ({ page }) => {
+  test('with the 1.0 games completed, «Pausa rápida» picks Presión extrema and leaves the progress untouched', async ({ page }) => {
     await seedSave(page, V1_FINISHED);
-    await expect(page.getByTestId('quick-entry')).toContainText('Oficina en crisis');
+    const before = await readSave(page);
+    await expect(page.getByTestId('quick-entry')).toContainText('Presión extrema');
     await page.getByTestId('quick-entry').getByRole('button', { name: 'Pausa rápida' }).click();
-    await expect(page.getByRole('heading', { name: 'Oficina en crisis', level: 2 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Presión extrema', level: 2 })).toBeVisible();
+    await startLevel(page);
+    expect(await page.evaluate(() => window.__destressTest!.options())).toMatchObject({ mode: 'quick' });
+    // A real stroke of the press, then the match ends.
+    await page.locator('[data-testid="stage"] canvas').click();
+    await finishWith(page, 'win', { score: 5000, stars: 3 });
+    await expect(page.getByText('¡Nuevo récord!')).toHaveCount(0);
+    await page.getByTestId('result-win').getByRole('button', { name: 'Continuar' }).click();
+    await expect(page).toHaveURL(/#\/$/);
+    expect(await readSave(page)).toEqual(before);
+    await expect(page.getByTestId('status-pressure')).toHaveText('Disponible');
   });
 
   test('settings and statistics open from the home and from the top bar', async ({ page }) => {
@@ -376,7 +397,7 @@ test.describe('quick pause, statistics and settings', () => {
   test('statistics show what the save keeps per game', async ({ page }) => {
     await seedSave(page, V1_FINISHED);
     await page.goto('./#/stats');
-    await expect(page.locator('li[data-testid^="stats-"]')).toHaveCount(4);
+    await expect(page.locator('li[data-testid^="stats-"]')).toHaveCount(6);
     const siege = page.getByTestId('stats-siege');
     await expect(siege).toContainText('3 de 3 estrellas');
     await expect(page.getByTestId('stats-best-siege')).toHaveText('1.000');
@@ -634,9 +655,9 @@ test.describe('achievements, congratulations and free mode', () => {
     await expect(entry.getByRole('button', { name: 'Modo libre' })).toBeDisabled();
     await expect(entry.getByText(t.free.locked)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Ver felicitaciones' })).toHaveCount(0);
-    for (const path of ['free', 'free/siege', 'congrats', 'play/cleaning']) {
+    for (const path of ['free', 'free/siege', 'congrats', 'play/zen']) {
       await page.goto(`./#/${path}`);
-      await expect(page.getByText(path === 'play/cleaning' ? t.app.lockedLevel : t.free.lockedNotice)).toBeVisible();
+      await expect(page.getByText(path === 'play/zen' ? t.app.lockedLevel : t.free.lockedNotice)).toBeVisible();
       await expect(page.getByRole('button', { name: 'Comenzar desafío' })).toBeVisible();
       await expect(page.getByTestId('stage')).toHaveCount(0);
       expect(new URL(page.url()).hash).toBe('#/');
@@ -690,18 +711,22 @@ test.describe('achievements, congratulations and free mode', () => {
     await expect(page.getByTestId('total-score')).toHaveText('6.000');
     await expect(page.getByTestId('total-time')).toHaveText('1 min 0 s');
     await expect(page.getByTestId('total-attempts')).toHaveText('3');
-    await expect(page.getByTestId('total-stars')).toHaveText('9 de 12');
+    await expect(page.getByTestId('total-stars')).toHaveText('9 de 9');
     for (const title of titles) await expect(page.locator('.congrats-list').getByText(title)).toBeVisible();
     for (const name of ['Maestro de la catapulta', 'Estrés eliminado', 'Campeón de DeStress']) {
       await expect(page.locator('.congrats-list').getByText(name)).toBeVisible();
     }
 
-    // The 2.0 home: 3 of 8, nothing «Próximamente» to continue with, free mode open.
+    // The 2.0 home: 3 of 8, free mode open, level 4 available with its cover, levels 5 and 6 locked.
     await page.getByRole('button', { name: 'Volver al inicio' }).click();
     await expect(page).toHaveURL(/#\/$/);
     await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '3');
     await expect(page.getByText('3 de 8 niveles completados')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Continuar jugando' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Continuar jugando' })).toBeVisible();
+    await expect(page.getByTestId('status-pressure')).toHaveText('Disponible');
+    await expect(page.getByTestId('card-pressure').locator('.card-art img')).toBeVisible();
+    await expect(page.getByTestId('status-cleaning')).toHaveText('Bloqueado');
+    await expect(page.getByTestId('status-demolition')).toHaveText('Bloqueado');
     await expect(page.getByTestId('free-mode-entry').getByRole('button', { name: 'Modo libre' })).toBeEnabled();
     await expect(page.getByRole('button', { name: 'Ver felicitaciones' })).toHaveCount(0);
     for (const id of ['siege', 'office', 'chain']) {
@@ -752,13 +777,17 @@ test.describe('achievements, congratulations and free mode', () => {
     await expect(page.getByRole('button', { name: 'Comenzar desafío' })).toBeVisible();
     await expect(page.getByTestId('free-mode-entry').getByRole('button', { name: 'Modo libre' })).toBeEnabled();
 
-    // A «Próximamente» level cannot be opened, not even by its address.
+    // Level 4 is open for whoever finished 1.0, but free mode keeps only the 1.0 games; a locked or «Próximamente» level never opens.
+    await expect(page.getByTestId('status-pressure')).toHaveText('Disponible');
     await expect(page.getByTestId('status-zen')).toHaveText('Próximamente');
-    for (const path of ['play/zen', 'free/zen']) {
+    for (const path of ['free/pressure', 'play/cleaning', 'free/cleaning', 'play/zen', 'free/zen']) {
       await page.goto(`./#/${path}`);
       await expect(page.getByTestId('stage')).toHaveCount(0);
       expect(new URL(page.url()).hash).toBe('#/');
     }
+    await page.getByRole('button', { name: 'Continuar jugando' }).click();
+    await expect(page).toHaveURL(/#\/play\/pressure$/);
+    await expect(page.getByRole('heading', { name: 'Presión extrema', level: 2 })).toBeVisible();
   });
 
   for (const [label, clipboardWorks, expected] of [

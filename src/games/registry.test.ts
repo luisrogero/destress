@@ -24,9 +24,9 @@ describe('game registry', () => {
       ['siege', 'destruction', 3, 2, 'phaser', 'playable'],
       ['office', 'skill', 2, 1, 'phaser', 'playable'],
       ['chain', 'logic', 4, 2, 'phaser', 'playable'],
-      ['pressure', 'relaxation', 2, 1, 'phaser', 'comingSoon'],
+      ['pressure', 'relaxation', 2, 1, 'phaser', 'playable'],
       ['cleaning', 'relaxation', 3, 1, 'phaser', 'playable'],
-      ['demolition', 'destruction', 4, 2, 'phaser', 'comingSoon'],
+      ['demolition', 'destruction', 4, 2, 'phaser', 'playable'],
       ['zen', 'precision', 3, 1, 'phaser', 'comingSoon'],
       ['blackhole', 'physics', 5, 3, 'three', 'comingSoon'],
     ]);
@@ -63,26 +63,35 @@ describe('game registry', () => {
     expect(levelStatus(games, save, 'blackhole')).toBe('locked');
   });
 
-  it('a «Próximamente» level starts as soon as it is registered as playable, with no further migration', () => {
+  it('whoever finished 1.0 can start level 4, Presión extrema, with no further migration', () => {
     const v1 = JSON.stringify({
       version: 1,
       levels: { siege: { completed: true }, office: { completed: true }, chain: { completed: true } },
     });
-    let save = normalizeSave(JSON.parse(v1));
-    for (const id of ['pressure', 'cleaning', 'demolition']) save = applyResult(save, { gameId: id, mode: 'challenge', result: winResult });
-    expect(levelStatus(registry.list(), save, 'zen')).toBe('available');
-    expect(canStart(registry.list(), save, 'zen')).toBe(false);
+    const save = normalizeSave(JSON.parse(v1));
+    const games = registry.list();
+    expect(levelStatus(games, save, 'pressure')).toBe('available');
+    expect(canStart(games, save, 'pressure')).toBe(true);
+    expect(firstUnfinished(games, save)?.id).toBe('pressure');
+    expect(nextGame(games, 'chain')?.id).toBe('pressure');
+    expect(levelStatus(games, save, 'cleaning')).toBe('locked');
+  });
 
+  it('a «Próximamente» level starts as soon as it is registered as playable', () => {
     const zen = registry.get('zen')!;
     const built: PlayableGame = {
       ...zen,
       status: 'playable',
-      tagline: 'Apretá sin culpa.',
-      instructions: [{ icon: 'target', text: 'Apretá.' }],
+      tagline: 'Respirá y apuntá.',
+      instructions: [{ icon: 'target', text: 'Apuntá.' }],
       load: module,
     };
     const games = createRegistry([...registry.list().filter((g) => g.id !== 'zen'), built]).list();
     expect(games.map((g) => g.id)).toEqual(registry.list().map((g) => g.id));
+    let save = createInitialSave();
+    for (const id of ['siege', 'office', 'chain', 'pressure', 'cleaning', 'demolition']) {
+      save = applyResult(save, { gameId: id, mode: 'challenge', result: winResult });
+    }
     expect(canStart(games, save, 'zen')).toBe(true);
     expect(firstUnfinished(games, save)?.id).toBe('zen');
     expect(nextGame(games, 'demolition')?.id).toBe('zen');

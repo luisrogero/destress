@@ -307,9 +307,18 @@ estaban para Asedio, Oficina y Reacción.
 ## Procedencia de los recursos
 
 - **Gráficos:** originales, dibujados con código (formas vectoriales de Phaser y
-  SVG en línea). No hay imágenes externas.
+  SVG en línea), salvo la textura de tierra de «Demolición extrema»
+  (`src/assets/demolition/ground.webp`, «brown_mud_rocks_01» de Rob Tuytel en
+  Poly Haven, CC0, reducida a 512 px). Su portada (`cover.webp`) es una captura
+  del propio juego.
 - **Sonidos y música:** originales, sintetizados en el navegador con Web Audio,
-  salvo los golpes y roturas del kit de materiales.
+  salvo los golpes y roturas del kit de materiales y las grabaciones de
+  «Demolición extrema».
+- **Sonidos de «Demolición extrema»** (`src/assets/demolition/`): motor diésel
+  en bucle de Nayckron (OpenGameArt, CC-BY 3.0, sin cambios), hidráulica de
+  nuckan (Freesound 212941, CC0, recortada) y derrumbe de craigsmith
+  (Freesound 487142, CC0, recortado). Cada uno figura en
+  `src/assets/credits.json`.
 - **Sonidos de materiales** (`src/assets/shared/materials/`): grabaciones CC0
   de OpenGameArt (packs de rubberduck, «Lego bricks» de zq y «Squish Sounds
   Effects» de EZduzziteh). Cada archivo tiene su origen, autor, enlace y

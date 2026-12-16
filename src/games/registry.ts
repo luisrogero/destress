@@ -1,5 +1,10 @@
 import type { GameDefinition } from './contract';
 import { t } from '../i18n/es';
+import { MATERIAL_SOUNDS, type KitMaterialName } from '../engine/kit/materials';
+
+/** The kit's impact and break sounds of some materials. */
+const pick = (sounds: typeof MATERIAL_SOUNDS, materials: KitMaterialName[]) =>
+  Object.fromEntries(Object.entries(sounds).filter(([name]) => materials.some((m) => name.startsWith(`${m}-`))));
 
 export type GameRegistry = {
   register(def: GameDefinition): void;
@@ -99,14 +104,25 @@ export const registry = createRegistry([
   {
     id: 'demolition',
     order: 6,
-    status: 'comingSoon',
+    status: 'playable',
     title: t.games.demolition.title,
+    tagline: t.games.demolition.tagline,
+    instructions: t.games.demolition.instructions,
     color: '#f87171',
     category: 'destruction',
     durationMin: 4,
     difficulty: 2,
     engine: 'phaser',
-    assists: [],
+    // A URL, not import(): a dynamic import would add a script chunk to the home.
+    image: async () => new URL('../assets/demolition/cover.webp', import.meta.url).href,
+    sounds: {
+      engine: { files: ['demolition/engine-loop.mp3'], channel: 'ambience', volume: 0.35 },
+      hydraulics: { files: ['demolition/hydraulics.mp3'], channel: 'effects', volume: 0.5, pitchVariation: 0.08 },
+      collapse: { files: ['demolition/collapse.mp3'], channel: 'effects', volume: 0.8, pitchVariation: 0.06 },
+      ...pick(MATERIAL_SOUNDS, ['stone', 'wood', 'glass', 'metal', 'plastic']),
+    },
+    assists: [{ id: 'extraTime', changesConditions: true }],
+    load: () => import('./demolition').then((m) => m.default),
   },
   {
     id: 'zen',

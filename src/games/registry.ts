@@ -85,7 +85,8 @@ export const registry = createRegistry([
     durationMin: 2,
     difficulty: 1,
     engine: 'phaser',
-    image: () => import('../assets/pressure/cover.webp').then((m) => m.default),
+    // A plain asset URL: an import() would add a script chunk to the home.
+    image: async () => new URL('../assets/pressure/cover.webp', import.meta.url).href,
     sounds: {
       ...MATERIAL_SOUNDS,
       hiss: { files: ['pressure/hiss-1.wav', 'pressure/hiss-2.wav', 'pressure/hiss-3.wav'], channel: 'effects', pitchVariation: 0.08 },

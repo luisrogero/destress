@@ -70,10 +70,10 @@ test.describe('home', () => {
       await expect(page.getByTestId(`card-${id}`).locator('.stars-inline')).toHaveCount(0);
     }
 
-    // No game, engine or recorded sound is part of the initial load: only the covers' URLs.
+    // No game, engine or recorded sound is part of the initial load.
     await page.waitForLoadState('networkidle');
     expect(media).toEqual([]);
-    expect(scripts.filter((s) => !/\/assets\/cover-[\w-]+\.js$/.test(s))).toHaveLength(1);
+    expect(scripts).toHaveLength(1);
     expect(scripts[0]).toMatch(/\/assets\/index-[\w-]+\.js$/);
     // Load budget: under 200 KB of gzipped JavaScript.
     const gzipped = gzipSync(await (await page.request.get(scripts[0]!)).body()).length;

@@ -175,7 +175,7 @@ describe('free mode and the final screen', () => {
     expect(freeModeGames(games, save)).toEqual([]);
     for (const g of games.slice(3)) save = play(save, g.id, win(100));
     expect(challengeFinished(games, save)).toBe(true);
-    expect(freeModeGames(games, save).map((g) => g.id)).toEqual(['siege', 'office', 'chain']);
+    expect(freeModeGames(games, save).map((g) => g.id)).toEqual(['siege', 'office', 'chain', 'cleaning']);
   });
 
   it('a reset closes the 1.0 free mode too', () => {
@@ -206,14 +206,15 @@ describe('Pausa rápida', () => {
   });
 
   it('prefers Limpieza extrema, Tiro zen and Presión extrema, in that order, when unlocked and playable', () => {
-    const all = withBuilt('pressure', 'cleaning', 'zen');
+    const all = withBuilt('pressure', 'zen');
     expect(quickPauseGame(all, completed(all, 3))?.id).toBe('pressure');
     expect(quickPauseGame(all, completed(all, 4))?.id).toBe('cleaning');
     expect(quickPauseGame(all, completed(all, 8))?.id).toBe('cleaning');
-    const noCleaning = withBuilt('pressure', 'zen');
-    expect(quickPauseGame(noCleaning, completed(noCleaning, 8))?.id).toBe('zen');
-    // Unlocked but still «Próximamente» does not count.
-    expect(quickPauseGame(games, completed(games, 8))?.id).toBe('office');
+    const noCleaning = createRegistry(all.filter((g) => g.id !== 'cleaning')).list();
+    expect(quickPauseGame(noCleaning, completed(noCleaning, 7))?.id).toBe('zen');
+    // Unlocked but still «Próximamente» (Tiro zen here) does not count.
+    const comingSoon = createRegistry(games.filter((g) => g.id !== 'cleaning')).list();
+    expect(quickPauseGame(comingSoon, completed(comingSoon, 7))?.id).toBe('office');
   });
 
   it('a quick match adds no attempts, defeats, records or challenge progress', () => {

@@ -138,6 +138,12 @@ export class AudioEngine {
     }
   }
 
+  /** Stops an ambience loop started by play(); a later resume does not restart it. */
+  stop(name: string) {
+    this.loops.get(name)?.stop();
+    this.loops.delete(name);
+  }
+
   play(name: SoundName | (string & {}), options: { step?: number; volume?: number } = {}) {
     if (!this.ctx || !this.channels || this.settings.silent || this.settings.masterVolume <= 0) return;
     if (Object.hasOwn(SOUNDS, name)) {

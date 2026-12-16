@@ -267,9 +267,17 @@ export const t = {
         { icon: 'star', text: 'Menos acciones, más estrellas.' },
       ],
     },
+    cleaning: {
+      title: 'Limpieza extrema',
+      tagline: 'Una hidrolavadora, mucha mugre y nada de apuro.',
+      instructions: [
+        { icon: 'target', text: 'Mantené apretado y mové el chorro, o usá las flechas y la barra espaciadora.' },
+        { icon: 'burst', text: 'Pasá el agua por la mugre hasta que aparezca la superficie limpia.' },
+        { icon: 'star', text: 'Más limpio y más rápido, más estrellas.' },
+      ],
+    },
     // Not built yet: only their names, shown as «Próximamente».
     pressure: { title: 'Presión extrema' },
-    cleaning: { title: 'Limpieza extrema' },
     demolition: { title: 'Demolición extrema' },
     zen: { title: 'Tiro zen' },
     blackhole: { title: 'Agujero negro' },

@@ -235,6 +235,18 @@ describe('AudioEngine', () => {
     expect(audio.retainedBuffers).toBe(0);
   });
 
+  it('a stopped loop stays stopped on resume and plays again when asked', async () => {
+    const { fake, audio } = await loaded();
+    audio.play('wind');
+    audio.stop('wind');
+    expect(fake.sources[0]!.stop).toHaveBeenCalled();
+    audio.setPaused(true);
+    audio.setPaused(false);
+    expect(fake.sources).toHaveLength(1);
+    audio.play('wind');
+    expect(fake.sources).toHaveLength(2);
+  });
+
   it('entering and leaving a game 10 times does not grow the retained buffers', async () => {
     const fake = fakeContext();
     const audio = new AudioEngine(settings, () => fake.ctx, { fetchFile });

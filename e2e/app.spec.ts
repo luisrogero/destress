@@ -48,11 +48,8 @@ test.describe('home', () => {
     await expect(page.getByTestId('status-office').locator('svg')).toHaveCount(1);
     await expect(page.getByRole('button', { name: 'Jugar: Oficina en crisis' })).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Jugar: Asedio medieval' })).toBeEnabled();
-    // The five games not built yet are listed as «Próximamente», with nothing to play.
+    // The games not built yet are listed as «Próximamente», with nothing to play.
     for (const [id, title] of [
-      ['pressure', 'Presión extrema'],
-      ['cleaning', 'Limpieza extrema'],
-      ['demolition', 'Demolición extrema'],
       ['zen', 'Tiro zen'],
       ['blackhole', 'Agujero negro'],
     ] as const) {
@@ -196,7 +193,7 @@ test.describe('playing', () => {
     await expect(page.getByTestId('stats-best-siege')).toHaveText('—');
   });
 
-  test('completing the three playable levels returns home: level 4 is next but «Próximamente»', async ({ page }) => {
+  test('completing the three 1.0 levels returns home when the next level is not built yet', async ({ page }) => {
     await page.goto('./');
     await page.getByRole('button', { name: 'Comenzar desafío' }).click();
     for (const title of ['Asedio medieval', 'Oficina en crisis', 'Reacción en cadena']) {
@@ -207,12 +204,11 @@ test.describe('playing', () => {
     }
     await expect(page).toHaveURL(/#\/$/);
     await expect(page.getByText('3 de 8 niveles completados')).toBeVisible();
-    await expect(page.getByTestId('status-pressure')).toHaveText('Próximamente');
     await expect(page.getByTestId('free-mode-entry').getByRole('button', { name: 'Modo libre' })).toBeDisabled();
     // Nothing left to continue with, and the 1.0 congratulations are no longer on the way.
     await expect(page.getByRole('button', { name: 'Continuar jugando' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Ver felicitaciones' })).toHaveCount(0);
-    for (const path of ['play/pressure', 'free']) {
+    for (const path of ['play/zen', 'free']) {
       await page.goto(`./#/${path}`);
       await expect(page.getByTestId('stage')).toHaveCount(0);
       expect(new URL(page.url()).hash).toBe('#/');
@@ -380,7 +376,7 @@ test.describe('quick pause, statistics and settings', () => {
   test('statistics show what the save keeps per game', async ({ page }) => {
     await seedSave(page, V1_FINISHED);
     await page.goto('./#/stats');
-    await expect(page.locator('li[data-testid^="stats-"]')).toHaveCount(3);
+    await expect(page.locator('li[data-testid^="stats-"]')).toHaveCount(4);
     const siege = page.getByTestId('stats-siege');
     await expect(siege).toContainText('3 de 3 estrellas');
     await expect(page.getByTestId('stats-best-siege')).toHaveText('1.000');
@@ -638,9 +634,9 @@ test.describe('achievements, congratulations and free mode', () => {
     await expect(entry.getByRole('button', { name: 'Modo libre' })).toBeDisabled();
     await expect(entry.getByText(t.free.locked)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Ver felicitaciones' })).toHaveCount(0);
-    for (const path of ['free', 'free/siege', 'congrats', 'play/pressure']) {
+    for (const path of ['free', 'free/siege', 'congrats', 'play/cleaning']) {
       await page.goto(`./#/${path}`);
-      await expect(page.getByText(path === 'play/pressure' ? t.app.lockedLevel : t.free.lockedNotice)).toBeVisible();
+      await expect(page.getByText(path === 'play/cleaning' ? t.app.lockedLevel : t.free.lockedNotice)).toBeVisible();
       await expect(page.getByRole('button', { name: 'Comenzar desafío' })).toBeVisible();
       await expect(page.getByTestId('stage')).toHaveCount(0);
       expect(new URL(page.url()).hash).toBe('#/');
@@ -694,19 +690,18 @@ test.describe('achievements, congratulations and free mode', () => {
     await expect(page.getByTestId('total-score')).toHaveText('6.000');
     await expect(page.getByTestId('total-time')).toHaveText('1 min 0 s');
     await expect(page.getByTestId('total-attempts')).toHaveText('3');
-    await expect(page.getByTestId('total-stars')).toHaveText('9 de 9');
+    await expect(page.getByTestId('total-stars')).toHaveText('9 de 12');
     for (const title of titles) await expect(page.locator('.congrats-list').getByText(title)).toBeVisible();
     for (const name of ['Maestro de la catapulta', 'Estrés eliminado', 'Campeón de DeStress']) {
       await expect(page.locator('.congrats-list').getByText(name)).toBeVisible();
     }
 
-    // The 2.0 home: 3 of 8, nothing «Próximamente» to continue with, free mode open, level 4 «Próximamente».
+    // The 2.0 home: 3 of 8, nothing «Próximamente» to continue with, free mode open.
     await page.getByRole('button', { name: 'Volver al inicio' }).click();
     await expect(page).toHaveURL(/#\/$/);
     await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '3');
     await expect(page.getByText('3 de 8 niveles completados')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Continuar jugando' })).toHaveCount(0);
-    await expect(page.getByTestId('status-pressure')).toHaveText('Próximamente');
     await expect(page.getByTestId('free-mode-entry').getByRole('button', { name: 'Modo libre' })).toBeEnabled();
     await expect(page.getByRole('button', { name: 'Ver felicitaciones' })).toHaveCount(0);
     for (const id of ['siege', 'office', 'chain']) {
@@ -757,9 +752,9 @@ test.describe('achievements, congratulations and free mode', () => {
     await expect(page.getByRole('button', { name: 'Comenzar desafío' })).toBeVisible();
     await expect(page.getByTestId('free-mode-entry').getByRole('button', { name: 'Modo libre' })).toBeEnabled();
 
-    // Level 4 is available for whoever finished 1.0, but «Próximamente» cannot be opened, not even by its address.
-    await expect(page.getByTestId('status-pressure')).toHaveText('Próximamente');
-    for (const path of ['play/pressure', 'free/pressure']) {
+    // A «Próximamente» level cannot be opened, not even by its address.
+    await expect(page.getByTestId('status-zen')).toHaveText('Próximamente');
+    for (const path of ['play/zen', 'free/zen']) {
       await page.goto(`./#/${path}`);
       await expect(page.getByTestId('stage')).toHaveCount(0);
       expect(new URL(page.url()).hash).toBe('#/');

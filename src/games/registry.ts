@@ -1,4 +1,6 @@
+import cleaningCover from '../assets/cleaning/cover.webp';
 import type { GameDefinition } from './contract';
+import { MATERIAL_SOUNDS } from '../engine/kit/materials';
 import { t } from '../i18n/es';
 
 export type GameRegistry = {
@@ -87,14 +89,25 @@ export const registry = createRegistry([
   {
     id: 'cleaning',
     order: 5,
-    status: 'comingSoon',
+    status: 'playable',
     title: t.games.cleaning.title,
+    tagline: t.games.cleaning.tagline,
+    instructions: t.games.cleaning.instructions,
     color: '#34d399',
     category: 'relaxation',
     durationMin: 3,
     difficulty: 1,
     engine: 'phaser',
+    // A plain URL: a dynamic import would add a script request to the home.
+    image: async () => cleaningCover,
+    sounds: {
+      jet: { files: ['cleaning/jet.mp3'], channel: 'ambience', volume: 0.55 },
+      spray: { files: ['cleaning/spray.mp3'], channel: 'ambience', volume: 0.7 },
+      'water-impact': MATERIAL_SOUNDS['water-impact'],
+      'water-break': MATERIAL_SOUNDS['water-break'],
+    },
     assists: [],
+    load: () => import('./cleaning').then((m) => m.default),
   },
   {
     id: 'demolition',

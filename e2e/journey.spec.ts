@@ -85,9 +85,8 @@ async function fullJourney(page: Page, pointer: Pointer) {
     expect((await readSave(page)).levels[id]).toMatchObject({ completed: true });
     await pointer.tap(result.getByRole('button', { name: 'Continuar' }));
   }
-  // Level 4 is still «Próximamente», so the challenge goes back home.
+  // The next level is not built yet, so the challenge goes back home.
   await expect(page).toHaveURL(/#\/$/);
-  await expect(page.getByTestId('status-pressure')).toHaveText('Próximamente');
 
   // 3 · A reload keeps everything.
   const saved = await readSave(page);

@@ -334,5 +334,40 @@
     "url": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx",
     "license": "CC0-1.0",
     "original": "water-splash-slime-sfx.zip → splash_07.ogg (mono, recortado, MP3 96 kbps)"
+  },
+  "demolition/engine-loop.mp3": {
+    "source": "OpenGameArt: «Engine loop heavy vehicle/tank»",
+    "author": "Nayckron",
+    "url": "https://opengameart.org/content/engine-loop-heavy-vehicletank",
+    "license": "CC-BY-3.0",
+    "original": "engine_heavy_loop_0.mp3 (sin cambios)"
+  },
+  "demolition/hydraulics.mp3": {
+    "source": "Freesound: «hydraulics.wav»",
+    "author": "nuckan",
+    "url": "https://freesound.org/people/nuckan/sounds/212941/",
+    "license": "CC0-1.0",
+    "original": "vista previa MP3 de Freesound, recortada (4,0–6,5 s) sin recodificar"
+  },
+  "demolition/collapse.mp3": {
+    "source": "Freesound: «Big pile of wooden debris falls»",
+    "author": "craigsmith",
+    "url": "https://freesound.org/people/craigsmith/sounds/487142/",
+    "license": "CC0-1.0",
+    "original": "vista previa MP3 de Freesound, recortada (0–6,25 s) sin recodificar"
+  },
+  "demolition/ground.webp": {
+    "source": "Poly Haven: «Brown Mud Rocks 01»",
+    "author": "Rob Tuytel",
+    "url": "https://polyhaven.com/a/brown_mud_rocks_01",
+    "license": "CC0-1.0",
+    "original": "brown_mud_rocks_01_diff_1k.jpg (reducida a 512 px, WebP)"
+  },
+  "demolition/cover.webp": {
+    "source": "Captura del propio juego: arte procedural de DeStress sobre la textura «Brown Mud Rocks 01» de Poly Haven",
+    "author": "DeStress; textura de Rob Tuytel",
+    "url": "https://polyhaven.com/a/brown_mud_rocks_01",
+    "license": "CC0-1.0",
+    "original": "captura de la escena de juego (WebP)"
   }
 }

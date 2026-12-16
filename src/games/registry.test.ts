@@ -26,7 +26,7 @@ describe('game registry', () => {
       ['chain', 'logic', 4, 2, 'phaser', 'playable'],
       ['pressure', 'relaxation', 2, 1, 'phaser', 'comingSoon'],
       ['cleaning', 'relaxation', 3, 1, 'phaser', 'comingSoon'],
-      ['demolition', 'destruction', 4, 2, 'phaser', 'comingSoon'],
+      ['demolition', 'destruction', 4, 2, 'phaser', 'playable'],
       ['zen', 'precision', 3, 1, 'phaser', 'comingSoon'],
       ['blackhole', 'physics', 5, 3, 'three', 'comingSoon'],
     ]);
@@ -54,11 +54,13 @@ describe('game registry', () => {
   it('a «Próximamente» level can be available but never started', () => {
     const games = registry.list();
     let save = createInitialSave();
-    for (const id of ['siege', 'office', 'chain']) save = applyResult(save, { gameId: id, mode: 'challenge', result: winResult });
-    expect(levelStatus(games, save, 'pressure')).toBe('available');
-    expect(canStart(games, save, 'pressure')).toBe(false);
+    for (const id of ['siege', 'office', 'chain', 'pressure', 'cleaning', 'demolition']) {
+      save = applyResult(save, { gameId: id, mode: 'challenge', result: winResult });
+    }
+    expect(levelStatus(games, save, 'zen')).toBe('available');
+    expect(canStart(games, save, 'zen')).toBe(false);
     expect(firstUnfinished(games, save)).toBeUndefined();
-    expect(levelStatus(games, save, 'cleaning')).toBe('locked');
+    expect(levelStatus(games, save, 'blackhole')).toBe('locked');
   });
 
   it('whoever finished 1.0 can start level 4 as soon as it is registered as playable, with no further migration', () => {
@@ -68,7 +70,6 @@ describe('game registry', () => {
     });
     const save = normalizeSave(JSON.parse(v1));
     expect(levelStatus(registry.list(), save, 'pressure')).toBe('available');
-    expect(canStart(registry.list(), save, 'pressure')).toBe(false);
 
     const pressure = registry.get('pressure')!;
     const built: PlayableGame = {

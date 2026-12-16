@@ -104,9 +104,11 @@ async function fullJourney(page: Page, pointer: Pointer) {
     expect((await readSave(page)).levels[id]).toMatchObject({ completed: true });
     await pointer.tap(result.getByRole('button', { name: 'Continuar' }));
   }
-  // Level 5 is still «Próximamente», so the challenge goes back home.
+  // Level 5, Limpieza extrema, is next: «Continuar» opens it. The journey stops here and goes home.
+  await expect(page).toHaveURL(/#\/play\/cleaning$/);
+  await expect(page.getByRole('heading', { name: 'Limpieza extrema', level: 2 })).toBeVisible();
+  await pointer.tap(page.getByRole('dialog', { name: 'Antes de arrancar' }).getByRole('button', { name: 'Volver al menú' }));
   await expect(page).toHaveURL(/#\/$/);
-  await expect(page.getByTestId('status-cleaning')).toHaveText('Próximamente');
 
   // 3 · A reload keeps everything.
   const saved = await readSave(page);

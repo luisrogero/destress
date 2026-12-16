@@ -25,7 +25,7 @@ describe('game registry', () => {
       ['office', 'skill', 2, 1, 'phaser', 'playable'],
       ['chain', 'logic', 4, 2, 'phaser', 'playable'],
       ['pressure', 'relaxation', 2, 1, 'phaser', 'playable'],
-      ['cleaning', 'relaxation', 3, 1, 'phaser', 'comingSoon'],
+      ['cleaning', 'relaxation', 3, 1, 'phaser', 'playable'],
       ['demolition', 'destruction', 4, 2, 'phaser', 'playable'],
       ['zen', 'precision', 3, 1, 'phaser', 'comingSoon'],
       ['blackhole', 'physics', 5, 3, 'three', 'comingSoon'],
@@ -94,6 +94,7 @@ describe('game registry', () => {
     }
     expect(canStart(games, save, 'zen')).toBe(true);
     expect(firstUnfinished(games, save)?.id).toBe('zen');
+    expect(nextGame(games, 'demolition')?.id).toBe('zen');
   });
 
   it('orders by the declared order, not by registration order', () => {

@@ -206,15 +206,17 @@ describe('Pausa rápida', () => {
   });
 
   it('prefers Limpieza extrema, Tiro zen and Presión extrema, in that order, when unlocked and playable', () => {
-    const all = withBuilt('pressure', 'cleaning', 'zen');
+    const all = withBuilt('zen');
     expect(quickPauseGame(all, completed(all, 3))?.id).toBe('pressure');
     expect(quickPauseGame(all, completed(all, 4))?.id).toBe('cleaning');
     expect(quickPauseGame(all, completed(all, 8))?.id).toBe('cleaning');
-    const noCleaning = withBuilt('pressure', 'zen');
-    expect(quickPauseGame(noCleaning, completed(noCleaning, 8))?.id).toBe('zen');
-    // Unlocked but still «Próximamente» (Limpieza, Tiro zen) does not count: Presión extrema is built.
+    const noCleaning = createRegistry(all.filter((g) => g.id !== 'cleaning')).list();
+    expect(quickPauseGame(noCleaning, completed(noCleaning, 7))?.id).toBe('zen');
+    // Unlocked but still «Próximamente» (Tiro zen) does not count: Limpieza and Presión are built.
     expect(quickPauseGame(games, completed(games, 3))?.id).toBe('pressure');
-    expect(quickPauseGame(games, completed(games, 8))?.id).toBe('pressure');
+    expect(quickPauseGame(games, completed(games, 8))?.id).toBe('cleaning');
+    const comingSoon = createRegistry(games.filter((g) => g.id !== 'cleaning' && g.id !== 'pressure')).list();
+    expect(quickPauseGame(comingSoon, completed(comingSoon, 6))?.id).toBe('office');
   });
 
   it('a quick match adds no attempts, defeats, records or challenge progress', () => {

@@ -63,9 +63,10 @@ Qué cubren:
 
 | Archivo | Qué comprueba |
 | --- | --- |
-| `e2e/journey.spec.ts` | **Recorrido completo con los juegos reales y sin el modo de prueba**, en escritorio (1280×800, ratón) y en móvil (Pixel 7, 412×839, toques reales): gana los cuatro niveles en orden (la prensa, con pulsaciones reales durante toda la cinta), vuelve al inicio con el nivel 5 «Próximamente», recarga y comprueba niveles, puntuaciones, estrellas, logros y ajustes; juega los tres juegos en modo libre sin límites; reinicia el progreso y vuelve al estado inicial. Falla si hay errores en la consola. |
+| `e2e/journey.spec.ts` | **Recorrido completo con los juegos reales y sin el modo de prueba**, en escritorio (1280×800, ratón) y en móvil (Pixel 7, 412×839, toques reales): gana los cuatro niveles en orden (la prensa, con pulsaciones reales durante toda la cinta), comprueba que «Continuar» abre el nivel 5, Limpieza extrema, y vuelve al inicio, recarga y comprueba niveles, puntuaciones, estrellas, logros y ajustes; juega los tres juegos en modo libre sin límites; reinicia el progreso y vuelve al estado inicial. Falla si hay errores en la consola. |
 | `e2e/siege.spec.ts`, `office.spec.ts`, `chain.spec.ts` | Cada juego real: ganar con entrada real, perder (pantalla de derrota con pista) y reintentar de inmediato. |
 | `e2e/pressure.spec.ts` | Presión extrema: el puntero real y la barra espaciadora aplastan objetos; entrar y salir cinco veces no deja motores, contextos WebGL ni recursos. |
+| `e2e/cleaning.spec.ts` | Limpieza extrema con una partida guardada que tiene los niveles 1–4: tarjeta con imagen, victoria barriendo con el ratón, teclado, sonido del chorro solo mientras se dispara (y cortado en pausa y al salir), liberación de motores y recursos, Pausa rápida sin tocar el progreso y un inicio que no descarga el juego ni sus sonidos. |
 | `e2e/a11y.spec.ts` | Inicio, ajustes, instrucciones, logros, modo libre y felicitaciones pasan las reglas WCAG 2.1 A/AA de axe-core (contraste, nombres accesibles, ARIA…) y muestran el foco al recorrerlas con Tab. |
 | `e2e/app.spec.ts` | Menús, progreso, pausa, sonido, ajustes, almacenamiento dañado o bloqueado, fugas de memoria, tamaños de pantalla, logros, felicitaciones, modo libre y presupuesto de carga. |
 | `e2e/engines.spec.ts` | El adaptador de motor con un juego de prueba en Three.js que solo existe en el build de pruebas (`#/play/three-test`): ciclo de vida completo desde la pantalla de juego común, velocidad real con paso fijo, 10 entradas y salidas de ese juego y de Asedio sin motores, contextos WebGL ni recursos pendientes, y que el inicio no descargue ningún motor ni juego (ni un juego en Phaser descargue Three.js). |
@@ -104,7 +105,8 @@ src/
 │   ├── siege/            Asedio medieval (config.ts con todos sus valores de dificultad)
 │   ├── office/           Oficina en crisis (config.ts)
 │   ├── chain/            Reacción en cadena (config.ts)
-│   └── pressure/         Presión extrema (config.ts con la secuencia de la cinta; sim.ts sin dibujo)
+│   ├── pressure/         Presión extrema (config.ts con la secuencia de la cinta; sim.ts sin dibujo)
+│   └── cleaning/         Limpieza extrema, nivel 5 (config.ts; la mugre es una grilla lógica en sim.ts)
 ├── engine/               Motores compartidos: Phaser (phaser.ts), Three.js (three.ts), registro de recursos (resources.ts), paso fijo, reloj activo, materiales, efectos
 ├── progress/             Guardado versionado en localStorage, progreso y logros (lógica pura)
 ├── audio/                Motor de audio y catálogo de sonidos sintetizados
@@ -310,14 +312,14 @@ estaban para Asedio, Oficina y Reacción.
 ## Procedencia de los recursos
 
 - **Gráficos:** originales, dibujados con código (formas vectoriales de Phaser y
-  SVG en línea), salvo las texturas CC0 de Presión extrema indicadas abajo y la
-  textura de tierra de «Demolición extrema»
+  SVG en línea), salvo las texturas CC0 de Presión extrema y de Limpieza extrema
+  indicadas abajo y la textura de tierra de «Demolición extrema»
   (`src/assets/demolition/ground.webp`, «brown_mud_rocks_01» de Rob Tuytel en
   Poly Haven, CC0, reducida a 512 px). Su portada (`cover.webp`) es una captura
   del propio juego.
 - **Sonidos y música:** originales, sintetizados en el navegador con Web Audio,
   salvo los golpes y roturas del kit de materiales y las grabaciones de
-  «Demolición extrema».
+  «Presión extrema», «Limpieza extrema» y «Demolición extrema».
 - **Sonidos de «Demolición extrema»** (`src/assets/demolition/`): motor diésel
   en bucle de Nayckron (OpenGameArt, CC-BY 3.0, sin cambios), hidráulica de
   nuckan (Freesound 212941, CC0, recortada) y derrumbe de craigsmith
@@ -333,6 +335,11 @@ estaban para Asedio, Oficina y Reacción.
   («rolling» de rubberduck), grabaciones CC0 de OpenGameArt; texturas de chapa
   y goma CC0 de ambientCG; la portada es una captura del propio juego. Cada
   archivo tiene su origen y licencia en `src/assets/credits.json`.
+- **Limpieza extrema** (`src/assets/cleaning/`): texturas CC0 de ambientCG
+  (Bricks059, WoodSiding008, PavingStones130, Ground048) reducidas a WebP de
+  512 px; el chorro y el agua son grabaciones CC0 de Freesound («Pressure
+  Washer» de richwise y «Hose Sounds.mp3» de JazzyBay), recortadas a bucles de
+  4 s. La portada es una captura del juego. Todo figura en `src/assets/credits.json`.
 - **Textos:** originales.
 - **Tipografías:** Inter y Outfit (licencia SIL Open Font License 1.1), instaladas
   con npm (`@fontsource-variable/*`) y servidas desde el propio sitio. Son las

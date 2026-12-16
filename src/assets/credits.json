@@ -425,5 +425,54 @@
     "url": "https://polyhaven.com/a/brown_mud_rocks_01",
     "license": "CC0-1.0",
     "original": "captura de la escena de juego (WebP)"
+  },
+  "cleaning/jet.mp3": {
+    "source": "Freesound: «Pressure Washer»",
+    "author": "richwise",
+    "url": "https://freesound.org/people/richwise/sounds/580534/",
+    "license": "CC0-1.0",
+    "original": "580534 (fragmento de 4 s desde 1:00, mono, paso alto 60 Hz, bucle con fundido cruzado, MP3 ~98 kbps)"
+  },
+  "cleaning/spray.mp3": {
+    "source": "Freesound: «Hose Sounds.mp3»",
+    "author": "JazzyBay",
+    "url": "https://freesound.org/people/JazzyBay/sounds/435052/",
+    "license": "CC0-1.0",
+    "original": "435052 (fragmento de 4 s desde 1:35, mono, paso alto 300 Hz, bucle con fundido cruzado, MP3 ~98 kbps)"
+  },
+  "cleaning/bricks.webp": {
+    "source": "ambientCG: «Bricks059»",
+    "author": "ambientCG (Lennart Demes)",
+    "url": "https://ambientcg.com/view?id=Bricks059",
+    "license": "CC0-1.0",
+    "original": "Bricks059_1K-JPG.zip → Bricks059_1K-JPG_Color.jpg (reducido a 512×512, WebP calidad 78)"
+  },
+  "cleaning/wood.webp": {
+    "source": "ambientCG: «WoodSiding008»",
+    "author": "ambientCG (Lennart Demes)",
+    "url": "https://ambientcg.com/view?id=WoodSiding008",
+    "license": "CC0-1.0",
+    "original": "WoodSiding008_1K-JPG.zip → WoodSiding008_1K-JPG_Color.jpg (reducido a 512×512, WebP calidad 78)"
+  },
+  "cleaning/paving.webp": {
+    "source": "ambientCG: «PavingStones130»",
+    "author": "ambientCG (Lennart Demes)",
+    "url": "https://ambientcg.com/view?id=PavingStones130",
+    "license": "CC0-1.0",
+    "original": "PavingStones130_1K-JPG.zip → PavingStones130_1K-JPG_Color.jpg (reducido a 512×512, WebP calidad 78)"
+  },
+  "cleaning/grime.webp": {
+    "source": "ambientCG: «Ground048»",
+    "author": "ambientCG (Lennart Demes)",
+    "url": "https://ambientcg.com/view?id=Ground048",
+    "license": "CC0-1.0",
+    "original": "Ground048_1K-JPG.zip → Ground048_1K-JPG_Color.jpg (reducido a 512×512, WebP calidad 78)"
+  },
+  "cleaning/cover.webp": {
+    "source": "Captura de «Limpieza extrema» hecha con las texturas de ambientCG de esta carpeta",
+    "author": "ambientCG (Lennart Demes)",
+    "url": "https://ambientcg.com/",
+    "license": "CC0-1.0",
+    "original": "Captura del juego a 960×540 a mitad de limpieza, WebP"
   }
 }

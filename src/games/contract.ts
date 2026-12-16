@@ -43,6 +43,11 @@ export type ChainStats = {
   longestChain: number;
 };
 
+export type CleaningStats = {
+  cleanPercent: number;
+  sprayMs: number;
+};
+
 export type GameStats = Record<string, number>;
 
 export type GameResult<S extends GameStats = GameStats> = {
@@ -70,6 +75,8 @@ export type GraphicsQuality = 'low' | 'medium' | 'high';
 /** Plays a synthesised sound (src/audio/sounds.ts) or one of the game's recorded `sounds`. */
 export type SoundPlayer = {
   play(name: SoundName | (string & {}), options?: { step?: number; volume?: number }): void;
+  /** Stops a recorded ambience loop started by play(); it does not come back on resume. */
+  stop?(name: string): void;
 };
 
 export type GameContext = {

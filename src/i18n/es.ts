@@ -277,8 +277,15 @@ export const t = {
         { icon: 'star', text: 'Más puntos al terminar la cinta, más estrellas. Nunca perdés.' },
       ],
     },
-    // Not built yet: only their names, shown as «Próximamente».
-    cleaning: { title: 'Limpieza extrema' },
+    cleaning: {
+      title: 'Limpieza extrema',
+      tagline: 'Una hidrolavadora, mucha mugre y nada de apuro.',
+      instructions: [
+        { icon: 'target', text: 'Mantené apretado y mové el chorro, o usá las flechas y la barra espaciadora.' },
+        { icon: 'burst', text: 'Pasá el agua por la mugre hasta que aparezca la superficie limpia.' },
+        { icon: 'star', text: 'Más limpio y más rápido, más estrellas.' },
+      ],
+    },
     demolition: {
       title: 'Demolición extrema',
       tagline: 'Una excavadora, un edificio y toda la tarde libre.',
@@ -288,6 +295,7 @@ export const t = {
         { icon: 'star', text: 'Derribá la meta del edificio; más demolición y más tiempo de sobra, más estrellas.' },
       ],
     },
+    // Not built yet: only their names, shown as «Próximamente».
     zen: { title: 'Tiro zen' },
     blackhole: { title: 'Agujero negro' },
   },

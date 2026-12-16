@@ -9,7 +9,12 @@ import { t } from '../src/i18n/es';
  * screen with touch.
  */
 
-const titles = { siege: 'Asedio medieval', office: 'Oficina en crisis', chain: 'Reacción en cadena' } as const;
+const titles = {
+  siege: 'Asedio medieval',
+  office: 'Oficina en crisis',
+  chain: 'Reacción en cadena',
+  pressure: 'Presión extrema',
+} as const;
 type GameId = keyof typeof titles;
 
 async function startLevel(page: Page, pointer: Pointer) {
@@ -45,10 +50,24 @@ async function playChain(page: Page, pointer: Pointer) {
   await chainAct(page, pointer, 'Soltar el péndulo');
 }
 
+/** Lowers the press in short strokes, as a person would, until the belt runs out (≈ 2 min). */
+async function playPressure(page: Page, pointer: Pointer) {
+  const box = (await page.getByTestId('pressure-stage').boundingBox())!;
+  const win = page.getByTestId('result-win');
+  while (!(await win.isVisible())) {
+    await pointer.down(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForTimeout(300);
+    await pointer.up();
+    await page.waitForTimeout(500);
+  }
+  expect(Number(await page.locator('.pressure-game').getAttribute('data-crushed'))).toBeGreaterThan(0);
+}
+
 const play: Record<GameId, (page: Page, pointer: Pointer) => Promise<void>> = {
   siege: playSiege,
   office: playOffice,
   chain: playChain,
+  pressure: playPressure,
 };
 
 async function expectInitialHome(page: Page) {
@@ -73,7 +92,7 @@ async function fullJourney(page: Page, pointer: Pointer) {
 
   // 2 · The challenge: each level opens only because the previous one was won.
   await pointer.tap(page.getByRole('button', { name: 'Comenzar desafío' }));
-  for (const id of ['siege', 'office', 'chain'] as const) {
+  for (const id of ['siege', 'office', 'chain', 'pressure'] as const) {
     await expect(page).toHaveURL(new RegExp(`#/play/${id}$`));
     await expect(page.getByRole('heading', { name: titles[id], level: 2 })).toBeVisible();
     const before = await readSave(page);
@@ -85,16 +104,16 @@ async function fullJourney(page: Page, pointer: Pointer) {
     expect((await readSave(page)).levels[id]).toMatchObject({ completed: true });
     await pointer.tap(result.getByRole('button', { name: 'Continuar' }));
   }
-  // Level 4 is still «Próximamente», so the challenge goes back home.
+  // Level 5 is still «Próximamente», so the challenge goes back home.
   await expect(page).toHaveURL(/#\/$/);
-  await expect(page.getByTestId('status-pressure')).toHaveText('Próximamente');
+  await expect(page.getByTestId('status-cleaning')).toHaveText('Próximamente');
 
   // 3 · A reload keeps everything.
   const saved = await readSave(page);
   await page.reload();
   expect(await readSave(page)).toEqual(saved);
-  await expect(page.getByText('3 de 8 niveles completados')).toBeVisible();
-  for (const id of ['siege', 'office', 'chain'] as const) {
+  await expect(page.getByText('4 de 8 niveles completados')).toBeVisible();
+  for (const id of ['siege', 'office', 'chain', 'pressure'] as const) {
     const level = saved.levels[id];
     await expect(page.getByTestId(`status-${id}`)).toHaveText('Completado');
     await expect(page.getByTestId(`card-${id}`)).toContainText(`Récord: ${level.bestScore.toLocaleString('es-AR')}`);
@@ -184,8 +203,8 @@ async function fullJourney(page: Page, pointer: Pointer) {
 }
 
 test.describe('full journey with the real games', () => {
-  // Three real matches plus free mode; the office match alone lasts up to 75 s.
-  test.setTimeout(300_000);
+  // Four real matches plus free mode; the office match lasts up to 75 s and the press belt ≈ 2 min.
+  test.setTimeout(480_000);
 
   test('desktop, mouse', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });

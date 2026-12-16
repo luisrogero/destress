@@ -267,8 +267,16 @@ export const t = {
         { icon: 'star', text: 'Menos acciones, más estrellas.' },
       ],
     },
+    pressure: {
+      title: 'Presión extrema',
+      tagline: 'Una prensa hidráulica, una cinta y todo lo que pase por debajo.',
+      instructions: [
+        { icon: 'target', text: 'Mantené pulsado, o la barra espaciadora, para bajar la prensa.' },
+        { icon: 'burst', text: 'Aplastá varios objetos de un golpe para sumar el bono de grupo.' },
+        { icon: 'star', text: 'Más puntos al terminar la cinta, más estrellas. Nunca perdés.' },
+      ],
+    },
     // Not built yet: only their names, shown as «Próximamente».
-    pressure: { title: 'Presión extrema' },
     cleaning: { title: 'Limpieza extrema' },
     demolition: { title: 'Demolición extrema' },
     zen: { title: 'Tiro zen' },

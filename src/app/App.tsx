@@ -278,7 +278,7 @@ export function App() {
           {route.name === 'congrats' && !blocked ? (
             <main className="screen" key="congrats">
               <CongratsScreen
-                games={games.filter(isPlayable)}
+                games={games.filter((g) => (CONFIG.legacyGames as readonly string[]).includes(g.id))}
                 save={save}
                 audio={audio}
                 onReplay={() => play(games[0]!.id)}

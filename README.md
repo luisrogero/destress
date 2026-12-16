@@ -6,6 +6,7 @@ rompiendo cosas sin culpa:
 1. **Asedio medieval** — una catapulta contra un castillo (física real).
 2. **Oficina en crisis** — 75 segundos para destrozar la oficina a golpes y combos.
 3. **Reacción en cadena** — un empujoncito y la física hace el resto.
+4. **Presión extrema** — una prensa hidráulica sobre una cinta: aplastá todo lo que pase.
 
 Los niveles se desbloquean en orden. Al completar los tres se abre la pantalla de
 felicitaciones y el **modo libre**, donde se puede jugar cualquier juego sin límite
@@ -62,8 +63,9 @@ Qué cubren:
 
 | Archivo | Qué comprueba |
 | --- | --- |
-| `e2e/journey.spec.ts` | **Recorrido completo con los juegos reales y sin el modo de prueba**, en escritorio (1280×800, ratón) y en móvil (Pixel 7, 412×839, toques reales): gana los tres niveles en orden, vuelve al inicio con el nivel 4 «Próximamente», recarga y comprueba niveles, puntuaciones, estrellas, logros y ajustes; juega los tres juegos en modo libre sin límites; reinicia el progreso y vuelve al estado inicial. Falla si hay errores en la consola. |
+| `e2e/journey.spec.ts` | **Recorrido completo con los juegos reales y sin el modo de prueba**, en escritorio (1280×800, ratón) y en móvil (Pixel 7, 412×839, toques reales): gana los cuatro niveles en orden (la prensa, con pulsaciones reales durante toda la cinta), vuelve al inicio con el nivel 5 «Próximamente», recarga y comprueba niveles, puntuaciones, estrellas, logros y ajustes; juega los tres juegos en modo libre sin límites; reinicia el progreso y vuelve al estado inicial. Falla si hay errores en la consola. |
 | `e2e/siege.spec.ts`, `office.spec.ts`, `chain.spec.ts` | Cada juego real: ganar con entrada real, perder (pantalla de derrota con pista) y reintentar de inmediato. |
+| `e2e/pressure.spec.ts` | Presión extrema: el puntero real y la barra espaciadora aplastan objetos; entrar y salir cinco veces no deja motores, contextos WebGL ni recursos. |
 | `e2e/a11y.spec.ts` | Inicio, ajustes, instrucciones, logros, modo libre y felicitaciones pasan las reglas WCAG 2.1 A/AA de axe-core (contraste, nombres accesibles, ARIA…) y muestran el foco al recorrerlas con Tab. |
 | `e2e/app.spec.ts` | Menús, progreso, pausa, sonido, ajustes, almacenamiento dañado o bloqueado, fugas de memoria, tamaños de pantalla, logros, felicitaciones, modo libre y presupuesto de carga. |
 | `e2e/engines.spec.ts` | El adaptador de motor con un juego de prueba en Three.js que solo existe en el build de pruebas (`#/play/three-test`): ciclo de vida completo desde la pantalla de juego común, velocidad real con paso fijo, 10 entradas y salidas de ese juego y de Asedio sin motores, contextos WebGL ni recursos pendientes, y que el inicio no descargue ningún motor ni juego (ni un juego en Phaser descargue Three.js). |
@@ -101,7 +103,8 @@ src/
 │   ├── registry.ts       Registro central: orden, título, color y carga diferida de cada juego
 │   ├── siege/            Asedio medieval (config.ts con todos sus valores de dificultad)
 │   ├── office/           Oficina en crisis (config.ts)
-│   └── chain/            Reacción en cadena (config.ts)
+│   ├── chain/            Reacción en cadena (config.ts)
+│   └── pressure/         Presión extrema (config.ts con la secuencia de la cinta; sim.ts sin dibujo)
 ├── engine/               Motores compartidos: Phaser (phaser.ts), Three.js (three.ts), registro de recursos (resources.ts), paso fijo, reloj activo, materiales, efectos
 ├── progress/             Guardado versionado en localStorage, progreso y logros (lógica pura)
 ├── audio/                Motor de audio y catálogo de sonidos sintetizados
@@ -307,7 +310,7 @@ estaban para Asedio, Oficina y Reacción.
 ## Procedencia de los recursos
 
 - **Gráficos:** originales, dibujados con código (formas vectoriales de Phaser y
-  SVG en línea). No hay imágenes externas.
+  SVG en línea), salvo las texturas CC0 de Presión extrema indicadas abajo.
 - **Sonidos y música:** originales, sintetizados en el navegador con Web Audio,
   salvo los golpes y roturas del kit de materiales.
 - **Sonidos de materiales** (`src/assets/shared/materials/`): grabaciones CC0
@@ -315,6 +318,11 @@ estaban para Asedio, Oficina y Reacción.
   Effects» de EZduzziteh). Cada archivo tiene su origen, autor, enlace y
   licencia en `src/assets/credits.json`. Se procesaron a mono, recortadas, con
   fundido y normalizadas, y se comprimieron a MP3 de 96 kbps.
+- **Presión extrema** (`src/assets/pressure/`): siseos hidráulicos («Steam
+  release sounds» de bart), motor («Generator (loop)» de ycbcr) y cinta
+  («rolling» de rubberduck), grabaciones CC0 de OpenGameArt; texturas de chapa
+  y goma CC0 de ambientCG; la portada es una captura del propio juego. Cada
+  archivo tiene su origen y licencia en `src/assets/credits.json`.
 - **Textos:** originales.
 - **Tipografías:** Inter y Outfit (licencia SIL Open Font License 1.1), instaladas
   con npm (`@fontsource-variable/*`) y servidas desde el propio sitio. Son las

@@ -76,7 +76,8 @@ test.describe('engines', () => {
     await page.getByRole('button', { name: /Ver logros/ }).click();
     await page.getByRole('button', { name: 'Volver al inicio' }).click();
     await expect(page.getByRole('button', { name: 'Comenzar desafío' })).toBeVisible();
-    expect(chunks).toEqual(['index']);
+    // Besides the app, only the tiny module that gives each card its cover URL.
+    expect(chunks.filter((name) => name !== 'cover')).toEqual(['index']);
 
     await page.getByRole('button', { name: 'Jugar: Asedio medieval' }).click();
     await startLevel(page);
